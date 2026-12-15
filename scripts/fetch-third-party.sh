@@ -13,11 +13,12 @@ CMSIS_DEVICE_F7_REV="b01bc43ffe13fc8fb12cd9a4bb342fd021b80524"   # tag v1.2.9, A
 CMSIS_5_REV="55b19837f5703e418ca37894d5745b1dc05e4c91"           # HEAD develop (5.9.x), Apache-2.0
 JSMN_REV="25647e692c7906b96ffd2b05ca54c097948e879c"              # MIT
 MINIMP3_REV="eeac2cfdd459f29581132419f870c55cb76c1ddc"           # CC0-1.0
+FONT8X8_REV="8e279d2d864e79128e96188a6b9526cfa3fbfef9"           # domaine public
 
 raw() { curl -fsSL "https://raw.githubusercontent.com/$1/$2/$3" -o "$4"; }
 
 mkdir -p "$TP/cmsis_device_f7/Include" "$TP/cmsis_device_f7/Source" \
-         "$TP/cmsis_core/Include" "$TP/jsmn" "$TP/minimp3"
+         "$TP/cmsis_core/Include" "$TP/jsmn" "$TP/minimp3" "$TP/font8x8"
 
 r=STMicroelectronics/cmsis_device_f7
 for f in stm32f730xx.h stm32f7xx.h system_stm32f7xx.h; do
@@ -39,6 +40,10 @@ raw zserge/jsmn $JSMN_REV "LICENSE" "$TP/jsmn/LICENSE"
 raw lieff/minimp3 $MINIMP3_REV "minimp3.h" "$TP/minimp3/minimp3.h"
 raw lieff/minimp3 $MINIMP3_REV "LICENSE" "$TP/minimp3/LICENSE"
 
+for f in font8x8_basic.h font8x8_latin.h font8x8_ext_latin.h font8x8_control.h README; do
+  raw dhepper/font8x8 $FONT8X8_REV "$f" "$TP/font8x8/$f"
+done
+
 cat > "$TP/VERSIONS.md" <<EOF
 # Dépendances tierces vendorisées
 
@@ -50,5 +55,6 @@ Générées par \`scripts/fetch-third-party.sh\`. Ne pas modifier à la main.
 | cmsis_core | https://github.com/ARM-software/CMSIS_5 | \`$CMSIS_5_REV\` | Apache-2.0 |
 | jsmn | https://github.com/zserge/jsmn | \`$JSMN_REV\` | MIT |
 | minimp3 | https://github.com/lieff/minimp3 | \`$MINIMP3_REV\` | CC0-1.0 |
+| font8x8 | https://github.com/dhepper/font8x8 | \`$FONT8X8_REV\` | domaine public (voir README) |
 EOF
 echo "OK"

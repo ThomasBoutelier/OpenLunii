@@ -8,3 +8,4 @@ Générées par `scripts/fetch-third-party.sh`. Ne pas modifier à la main.
 | cmsis_core | https://github.com/ARM-software/CMSIS_5 | `55b19837f5703e418ca37894d5745b1dc05e4c91` | Apache-2.0 |
 | jsmn | https://github.com/zserge/jsmn | `25647e692c7906b96ffd2b05ca54c097948e879c` | MIT |
 | minimp3 | https://github.com/lieff/minimp3 | `eeac2cfdd459f29581132419f870c55cb76c1ddc` | CC0-1.0 |
+| font8x8 | https://github.com/dhepper/font8x8 | `8e279d2d864e79128e96188a6b9526cfa3fbfef9` | domaine public (voir README) |
