@@ -3,9 +3,11 @@
 #
 # Étapes :
 #   1. vérifie que l'ELF ne contient AUCUN segment chargeable hors RAM ;
-#   2. lance OpenOCD, met le cœur en pause dès le reset (avant le bootloader
+#   2. identifie le MCU (lecture seule) et refuse tout autre que STM32F730x8/RDP 0 ;
+#   3. lance OpenOCD (gdb_flash_program disable : GDB ne peut pas écrire en
+#      flash), met le cœur en pause dès le reset (avant le bootloader
 #      Lunii), charge l'ELF en RAM, positionne SP/PC sur sa table de vecteurs ;
-#   3. détache GDB : le programme tourne ; la console sort sur UART4.
+#   4. détache GDB : le programme tourne ; la console sort sur UART4.
 # Un reset ou une coupure d'alimentation redémarre le firmware d'origine.
 #
 # Usage : tools/firmware-flash/run-in-ram.sh build/firmware/lunii-v2-bringup-ram.elf
@@ -21,7 +23,13 @@ CFG="$ROOT/tools/firmware-flash/openocd/lunii-swd.cfg"
 # 1. Garde-fou : RAM uniquement (0x20000000-0x20040000).
 python3 -I "$ROOT/scripts/check_elf_regions.py" --readelf "$READELF" "$ELF" 0x20000000-0x20040000
 
-# 2. OpenOCD en arrière-plan, arrêté à la sortie du script.
+# 2. Identification sans halt : STM32F730x8 + RDP 0 requis, sinon ARRÊT.
+if [ "${OL_SKIP_IDENTIFY:-0}" != "1" ]; then
+  python3 -I "$ROOT/tools/bench/lunii_probe.py" identify || {
+    echo "ARRÊT : appareil non reconnu ou protégé ; rien n'a été chargé." >&2; exit 3; }
+fi
+
+# 3. OpenOCD en arrière-plan, arrêté à la sortie du script.
 LOG="$(mktemp -t openocd-lunii)"
 openocd -f "$CFG" >"$LOG" 2>&1 &
 OCD=$!
