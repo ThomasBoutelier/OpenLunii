@@ -153,3 +153,28 @@ vitesse interne (stockage de masse). DOC-D (A:90015ed8).
 5. Noms des broches PAM8019 reliées à PC4/PC5 (continuité).
 6. Fonction de PE10.
 7. Comportement réel de la mise à jour `fa.bin` (conditions, durée).
+
+## Observations USB (EXP, 2026-12-15, appareil V2 du mainteneur, lecture seule)
+
+Lunii V2 branchée en USB sur macOS, firmware d'origine, **volume monté en
+lecture seule** (`diskutil mount readOnly`), aucune écriture. Les données
+propres à l'appareil (numéro de série USB, contenu de `.md`) ne sont pas
+reproduites ici.
+
+| Élément | Observation | Statut |
+|---|---|---|
+| Identifiants USB | VID `0x0483` (STMicroelectronics), PID `0xA341`, bcdDevice `0x0200`, produit « Lunii » | EXP (concorde avec STUdio : `LibUsbDetectionHelper`) |
+| Classe USB | stockage de masse : classe 8, sous-classe 6 (SCSI transparent), protocole 0x50 (Bulk-Only) ; inquiry « STM » / « Product » | EXP |
+| Carte SD | 8 Go (15 730 688 secteurs de 512 o), table MBR, une partition **FAT32** nommée `LUNII`, clusters de **32 Kio** | EXP |
+| Montage automatique | macOS n'a **pas** monté le volume de lui-même lors de ce branchement | EXP (une fois) |
+| Fichiers macOS | `.Spotlight-V100`, `.fseventsd`, `._*` déjà présents (branchements antérieurs) : le firmware d'origine les tolère | EXP |
+| Arborescence | racine : `.md` (identité de l'appareil, 112 o), `.pi` (index des packs), `.cfg` (42 o), `.content/<8 hex>/` (un dossier par pack : `bt li ni nm ri rf/ sf/`), `version`, `etc/`, `uplugged` | EXP |
+| Fichier `version` | texte « 2023-06-14 14:51 UTC » | EXP (signification exacte : INC) |
+
+Conséquences pour OpenLunii :
+- FatFs doit gérer FAT32 avec clusters de 32 Kio et noms 8.3 (les dossiers de packs sont en
+  majuscules hexadécimales) ; l'exFAT reste utile pour les cartes SDXC de remplacement.
+- Une carte SDHC de 8 Go implique l'adressage par bloc (CCS = 1) dans le pilote SDMMC.
+- Le firmware d'origine expose la SD en USB : c'est la voie d'installation de `fa.bin` sans
+  démontage (ADR 0012) et de dépôt d'un MP3 de test pour `diag-mp3` (écriture = action
+  explicite du mainteneur).
