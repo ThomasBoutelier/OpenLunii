@@ -98,10 +98,66 @@ OL_TEST(encoder_one_step_per_detent)
     OL_CHECK_EQ_INT(ol_encoder_update(&e, 0), -1);
 }
 
+OL_TEST(wheel_code_mapping)
+{
+    /* Tous les contacts ouverts (niveaux hauts) : code 0. */
+    OL_CHECK_EQ_INT(ol_wheel_code_from_pins(true, true, true, true), 0);
+    OL_CHECK_EQ_INT(ol_wheel_code_from_pins(true, true, false, true), 1);  /* PD12 -> bit 0 */
+    OL_CHECK_EQ_INT(ol_wheel_code_from_pins(false, true, true, true), 2);  /* PD10 -> bit 1 */
+    OL_CHECK_EQ_INT(ol_wheel_code_from_pins(true, true, true, false), 4);  /* PD13 -> bit 2 */
+    OL_CHECK_EQ_INT(ol_wheel_code_from_pins(true, false, true, true), 8);  /* PD11 -> bit 3 */
+    /* IDR : bits 10..13 hauts sauf PD11 -> code 8 */
+    OL_CHECK_EQ_INT(ol_wheel_code_from_gpiod(0x3C00u & ~(1u << 11)), 8);
+    OL_CHECK_EQ_INT(ol_wheel_code_from_gpiod(0xFFFFFFFFu), 0);
+}
+
+OL_TEST(wheel_steps_both_ways_and_wraps)
+{
+    ol_wheel_t w;
+    ol_wheel_init(&w, 1);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 8), 0); /* synchronisation, pas d'événement */
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 9), 1);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 0), 1); /* 9 -> 0 */
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 1), 1);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 0), -1);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 9), -1); /* 0 -> 9 */
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 9), 0);  /* répétition */
+}
+
+OL_TEST(wheel_debounce_requires_stable_samples)
+{
+    ol_wheel_t w;
+    ol_wheel_init(&w, 3);
+    for (int i = 0; i < 3; i++) ol_wheel_update(&w, 4);
+    OL_CHECK(w.synced && w.pos == 4);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 5), 0);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 4), 0); /* rebond : retour, annule */
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 5), 0);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 5), 0);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 5), 1);
+    OL_CHECK_EQ_INT(w.pos, 5);
+}
+
+OL_TEST(wheel_ignores_invalid_codes_and_jumps)
+{
+    ol_wheel_t w;
+    ol_wheel_init(&w, 1);
+    ol_wheel_update(&w, 2);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 12), 0); /* hors cycle */
+    OL_CHECK_EQ_INT(w.pos, 2);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 4), 0);  /* saut de 2 : resynchronisation */
+    OL_CHECK_EQ_INT(w.pos, 4);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 5), 1);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 15), 0);
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 0), 0);  /* saut de 5 */
+    OL_CHECK_EQ_INT(ol_wheel_update(&w, 9), -1);
+}
+
 int main(void)
 {
     return OL_RUN(short_press_emitted_on_release, bounce_is_filtered,
                   long_press_fires_once_while_held_and_no_short, simultaneous_buttons,
                   timestamp_wraparound, encoder_full_quadrature, encoder_ignores_invalid_and_jitter,
-                  encoder_one_step_per_detent);
+                  encoder_one_step_per_detent, wheel_code_mapping, wheel_steps_both_ways_and_wraps,
+                  wheel_debounce_requires_stable_samples, wheel_ignores_invalid_codes_and_jumps);
 }

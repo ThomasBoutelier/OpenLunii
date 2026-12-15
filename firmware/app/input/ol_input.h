@@ -75,4 +75,34 @@ void ol_encoder_init(ol_encoder_t *e, uint8_t initial_ab, uint8_t steps_per_dete
  * invalides (rebond sautant un état) sont ignorées. */
 int ol_encoder_update(ol_encoder_t *e, uint8_t ab);
 
+/* ---- Molette Lunii : code absolu à 10 positions --------------------------
+ * Faits (DOC-D, firmware officiel V2 2.22, voir
+ * docs/hardware/lunii-v2/hardware.md) : quatre contacts actifs bas
+ * PD10..PD13 forment, après inversion, un code 4 bits dont les valeurs
+ * valides 0..9 se succèdent cycliquement. Un cran = ±1 modulo 10.
+ * Implémentation propre : un code doit être lu `stable_samples` fois de suite
+ * avant d'être accepté ; un saut de 2 à 8 positions (lecture manquée) est
+ * ignoré sans événement et resynchronise la position ; les codes 10..15
+ * sont ignorés. Sens : +1 correspond au passage 0 -> 1 (événement « droite »
+ * du firmware officiel) — correspondance avec le sens physique : HYP. */
+typedef struct {
+    uint8_t pos;            /* dernière position acceptée (0..9) */
+    uint8_t candidate;      /* code en cours de confirmation */
+    uint8_t count;          /* lectures concordantes du candidat */
+    uint8_t stable_samples; /* lectures requises (>= 1) */
+    bool synced;            /* une position a été acceptée */
+} ol_wheel_t;
+
+#define OL_WHEEL_POSITIONS 10u
+
+/* Code à partir des niveaux électriques (true = niveau haut = contact ouvert).
+ * bit 0 = PD12, bit 1 = PD10, bit 2 = PD13, bit 3 = PD11. */
+uint8_t ol_wheel_code_from_pins(bool pd10, bool pd11, bool pd12, bool pd13);
+/* Même chose depuis l'IDR du port D (bits 10..13). */
+uint8_t ol_wheel_code_from_gpiod(uint32_t idr);
+
+void ol_wheel_init(ol_wheel_t *w, uint8_t stable_samples);
+/* Retourne +1, -1 ou 0. À appeler à intervalle régulier (ex. 2 à 10 ms). */
+int ol_wheel_update(ol_wheel_t *w, uint8_t code);
+
 #endif

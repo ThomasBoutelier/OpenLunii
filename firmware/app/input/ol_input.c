@@ -1,5 +1,7 @@
 #include "ol_input.h"
 
+#include <string.h>
+
 const char *ol_event_name(ol_event_t evt)
 {
     switch (evt) {
@@ -110,4 +112,58 @@ int ol_encoder_update(ol_encoder_t *e, uint8_t ab)
         return -1;
     }
     return 0;
+}
+
+/* ---- Molette à code absolu ------------------------------------------------ */
+
+uint8_t ol_wheel_code_from_pins(bool pd10, bool pd11, bool pd12, bool pd13)
+{
+    /* Contacts actifs bas : un contact fermé (niveau bas) vaut 1. */
+    return (uint8_t)((!pd12 ? 1u : 0u) | (!pd10 ? 2u : 0u) | (!pd13 ? 4u : 0u) | (!pd11 ? 8u : 0u));
+}
+
+uint8_t ol_wheel_code_from_gpiod(uint32_t idr)
+{
+    return ol_wheel_code_from_pins((idr >> 10) & 1u, (idr >> 11) & 1u, (idr >> 12) & 1u,
+                                   (idr >> 13) & 1u);
+}
+
+void ol_wheel_init(ol_wheel_t *w, uint8_t stable_samples)
+{
+    memset(w, 0, sizeof *w);
+    w->stable_samples = stable_samples ? stable_samples : 1u;
+    w->candidate = 0xFFu;
+}
+
+int ol_wheel_update(ol_wheel_t *w, uint8_t code)
+{
+    if (code >= OL_WHEEL_POSITIONS) { /* code hors cycle : contact en transition */
+        w->candidate = 0xFFu;
+        w->count = 0;
+        return 0;
+    }
+    if (w->synced && code == w->pos) { /* retour à la position acceptée */
+        w->candidate = 0xFFu;
+        w->count = 0;
+        return 0;
+    }
+    if (code != w->candidate) {
+        w->candidate = code;
+        w->count = 0;
+    }
+    if (w->count < 0xFFu) w->count++;
+    if (w->count < w->stable_samples) return 0;
+
+    int step = 0;
+    if (w->synced) {
+        unsigned delta = (code + OL_WHEEL_POSITIONS - w->pos) % OL_WHEEL_POSITIONS;
+        if (delta == 1u) step = 1;
+        else if (delta == OL_WHEEL_POSITIONS - 1u) step = -1;
+        /* 2..8 : lecture manquée, on se resynchronise sans événement */
+    }
+    w->pos = code;
+    w->synced = true;
+    w->candidate = 0xFFu;
+    w->count = 0;
+    return step;
 }

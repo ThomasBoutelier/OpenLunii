@@ -25,6 +25,7 @@
 #include <string.h>
 
 #include "board.h"
+#include "input/ol_input.h"
 
 #define CONSOLE OL_BOARD_CONSOLE_UART
 
@@ -125,14 +126,29 @@ static void print_snapshot(void)
     }
 }
 
-static void print_v3_inputs(void)
+static void print_inputs(void)
 {
-    static const ol_board_input_t k_inputs[] = OL_BOARD_V3_INPUTS;
-    con_printf("--- entrées connues en V3 (correspondance V2 à vérifier) ---\n");
+    static const ol_board_input_t k_inputs[] = OL_BOARD_INPUTS;
+    con_printf("--- entrées attendues (firmware officiel, à confirmer) ---\n");
     for (unsigned i = 0; i < sizeof k_inputs / sizeof k_inputs[0]; i++) {
         const ol_board_input_t *in = &k_inputs[i];
         con_printf("  %-16s P%c%-2u = %u\n", in->name, 'A' + (int)(((uint32_t)in->port - GPIOA_BASE) / 0x400u),
              in->pin, (unsigned)((in->port->IDR >> in->pin) & 1u));
+    }
+    con_printf("  code molette = %u (valeurs 0..9 attendues)\n",
+               (unsigned)ol_wheel_code_from_gpiod(GPIOD->IDR));
+}
+
+/* Décodage de la molette (code absolu à 10 positions, firmware/app/input). */
+static ol_wheel_t s_wheel;
+
+static void wheel_poll(void)
+{
+    uint8_t code = ol_wheel_code_from_gpiod(GPIOD->IDR);
+    int step = ol_wheel_update(&s_wheel, code);
+    if (step) {
+        con_printf("[%7lu ms] MOLETTE %s (position %u)\n", (unsigned long)ol_bsp_millis(),
+                   step > 0 ? "+1" : "-1", (unsigned)s_wheel.pos);
     }
 }
 
@@ -155,7 +171,7 @@ static void explorer_poll(void)
 
 static void help(void)
 {
-    con_printf("commandes : s=état  v=entrées V3  u/d/n=tirage haut/bas/aucun  h=aide\n");
+    con_printf("commandes : s=état  v=entrées attendues  u/d/n=tirage haut/bas/aucun  h=aide\n");
     con_printf("Appuyez sur chaque bouton, tournez la molette et le potentiomètre,\n"
          "branchez/débranchez USB et casque : les changements s'affichent.\n");
 }
@@ -168,16 +184,18 @@ int main(void)
     print_identity();
     explorer_init();
     print_snapshot();
-    print_v3_inputs();
+    print_inputs();
+    ol_wheel_init(&s_wheel, 3);
     help();
 
     uint32_t last_beat = 0;
     for (;;) {
         ol_bsp_watchdog_kick();
         explorer_poll();
+        wheel_poll();
         switch (ol_uart_getc(CONSOLE)) {
         case 's': print_snapshot(); break;
-        case 'v': print_v3_inputs(); break;
+        case 'v': print_inputs(); break;
         case 'u':
             con_printf("tirage HAUT activé (attention : peut changer l'état de lignes d'activation)\n");
             explorer_set_pull(OL_PULL_UP);

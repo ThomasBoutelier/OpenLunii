@@ -42,9 +42,9 @@ target_compile_options(ol_bsp_stm32f7 PRIVATE $<$<COMPILE_LANGUAGE:C>:${OL_WARNI
 #   *-qspi : image fa.bin pour la QSPI — EXPÉRIMENTALE, ne pas installer
 #            avant validation de l'algorithme CRC (voir tools/firmware-flash)
 function(ol_firmware name linker_script allowed_ranges)
-  add_executable(${name} boards/lunii-v2/bringup_main.c)
+  add_executable(${name} boards/lunii-v2/bringup_main.c app/input/ol_input.c)
   set_target_properties(${name} PROPERTIES SUFFIX ".elf")
-  target_include_directories(${name} PRIVATE boards/lunii-v2)
+  target_include_directories(${name} PRIVATE boards/lunii-v2 app)
   target_link_libraries(${name} PRIVATE ol_bsp_stm32f7)
   target_compile_options(${name} PRIVATE ${OL_WARNINGS})
   target_link_options(${name} PRIVATE
