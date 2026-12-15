@@ -57,7 +57,7 @@ static void ol_library_view(ol_gfx_band_t *b, const ol_app_t *a, const ol_book_s
     int pitch = a->library.count > 30 ? 4 : 10;
     int start = (320 - pitch * a->library.count) / 2;
     for (int i = 0; i < a->library.count; i++) {
-        bool selected = i == a->ui.library_sel;
+        bool selected = i == ol_app_ui(a)->library_sel;
         ol_gfx_fill_rect(b, start + pitch*i, selected ? 222 : 225, pitch-2, selected ? 9 : 3,
                          selected ? OL_GOLD : OL_WHITE);
     }
@@ -106,60 +106,73 @@ static void ol_player_view(ol_gfx_band_t *b, const ol_app_t *a, const ol_book_su
 static void ol_chapters_view(ol_gfx_band_t *b, const ol_app_t *a)
 {
     ol_label(b, 12, 12, "Chapitres", 3);
-    int first = a->ui.chapter_sel - 2;
+    int first = ol_app_ui(a)->chapter_sel - 2;
     if (first > a->book.chapter_count - 5) first = a->book.chapter_count - 5;
     if (first < 0) first = 0;
     for (int i = first; i < first+5 && i < a->book.chapter_count; i++) {
         int y = 44 + (i-first)*38;
-        if (i == a->ui.chapter_sel) ol_gfx_fill_rect(b, 4, y, 312, 34, OL_TEAL);
+        if (i == ol_app_ui(a)->chapter_sel) ol_gfx_fill_rect(b, 4, y, 312, 34, OL_TEAL);
         if (i == a->player.chapter) ol_gfx_fill_rect(b, 8, y+8, 6, 18, OL_GOLD);
         ol_label(b, 20, y+9, a->book.chapters[i].title, 2);
     }
 }
 
-static void ol_settings_view(ol_gfx_band_t *b, const ol_app_t *a)
+void ol_render_settings(void *state, ol_sys_t *a, ol_gfx_band_t *b)
 {
+    const ol_settings_state_t *settings = state;
+    ol_gfx_fill_rect(b, 0, b->y0, b->w, b->h, OL_NAVY);
     ol_label(b, 12, 12, "Réglages", 3);
     for (int i = 0; i < OL_SETTING_COUNT; i++) {
         char value[24];
-        int y = 54 + 82*i;
-        if (i == a->ui.settings_sel) ol_gfx_fill_rect(b, 4, y, 312, 76, OL_TEAL);
-        ol_label(b, 16, y+10, i == OL_SETTING_SLEEP_TIMER ? "Minuterie" : "Pas de la molette", 2);
+        int y = 42 + 64*i;
+        if (i == settings->ui.settings_sel) ol_gfx_fill_rect(b, 4, y, 312, 60, OL_TEAL);
+        ol_label(b, 16, y+10, i == OL_SETTING_SLEEP_TIMER ? "Minuterie" : i == OL_SETTING_VOLUME ? "Volume" : "Pas de la molette", 2);
         if (i == OL_SETTING_SEEK_STEP) snprintf(value, sizeof value, "%lu s", (unsigned long)a->seek_step_ms/1000);
+        else if (i == OL_SETTING_VOLUME) snprintf(value, sizeof value, "%u %%", a->volume);
         else if (a->sleep.active) snprintf(value, sizeof value, "%u min", a->sleep.minutes);
         else strcpy(value, "Arrêt");
-        ol_label(b, 16, y+43, value, 2);
+        ol_label(b, 16, y+34, value, 2);
     }
 }
 
-int ol_render_frame(const ol_app_t *a, const ol_fs_port_t *fs, ol_gfx_band_t *band,
-                    void (*flush)(void *, const ol_gfx_band_t *), void *user, uint32_t now)
+void ol_render_audiobooks(void *state, ol_sys_t *sys, ol_gfx_band_t *band)
 {
-    if (!a || !band || !band->px || band->w != 320 || !band->h || !flush) return OL_ERR_ARG;
-    ol_gfx_band_t b = *band;
-    const ol_book_summary_t *book = NULL;
-    if (a->ui.screen == OL_SCREEN_LIBRARY) book = ol_app_selected_book(a);
-    if (a->ui.screen == OL_SCREEN_PLAYER) {
-        if (a->current_book < 0 || a->current_book >= a->library.count) return OL_ERR_STATE;
-        book = &a->library.books[a->current_book];
+    ol_audiobooks_state_t *app = state;
+    const ol_book_summary_t *book = ol_app_selected_book(sys);
+    if (app->ui.screen == OL_SCREEN_PLAYER && sys->current_book >= 0)
+        book = &sys->library.books[sys->current_book];
+
+    if (band->y0 == 0) {
+        app->has_cover = book && app->ui.screen != OL_SCREEN_CHAPTERS && book->cover[0] &&
+            !strchr(book->cover, '/') &&
+            ol_library_path(app->cover_path, sizeof app->cover_path, book->id, book->cover) == OL_OK &&
+            ol_bmp_open(&app->cover, &sys->ports.fs, app->cover_path) == OL_OK;
+        if (app->ui.screen == OL_SCREEN_PLAYER)
+            app->frame_position = ol_player_position_ms(&sys->player);
     }
-    char path[OL_PATH_MAX];
-    ol_bmp_t bmp;
-    bool cover = book && book->cover[0] && !strchr(book->cover,'/') &&
-                 ol_library_path(path, sizeof path, book->id, book->cover) == OL_OK &&
-                 ol_bmp_open(&bmp, fs, path) == OL_OK;
-    uint32_t pos = a->ui.screen == OL_SCREEN_PLAYER ? ol_player_position_ms(&a->player) : 0;
+    const ol_bmp_t *cover = app->has_cover ? &app->cover : NULL;
+    ol_gfx_fill_rect(band, 0, band->y0, band->w, band->h, OL_NAVY);
+    switch (app->ui.screen) {
+    case OL_SCREEN_LIBRARY: ol_library_view(band, sys, book, cover); break;
+    case OL_SCREEN_PLAYER:
+        if (book) ol_player_view(band, sys, book, cover, app->frame_position, sys->now_ms);
+        break;
+    case OL_SCREEN_CHAPTERS: ol_chapters_view(band, sys); break;
+    case OL_SCREEN_SETTINGS: break;
+    }
+}
+
+int ol_render_frame(ol_sys_t *sys, ol_gfx_band_t *band,
+                    void (*flush)(void *, const ol_gfx_band_t *), void *user)
+{
+    if (!sys || !band || !band->px || band->w != 320 || band->h <= 0 || !flush) return OL_ERR_ARG;
+    if (!sys->foreground || !sys->foreground->render) return OL_ERR_STATE;
+    ol_gfx_band_t b = *band;
     for (b.y0 = 0; b.y0 < 240; b.y0 += b.h) {
         b.h = band->h < 240-b.y0 ? band->h : 240-b.y0;
-        ol_gfx_fill_rect(&b, 0, b.y0, 320, b.h, OL_NAVY);
-        switch (a->ui.screen) {
-        case OL_SCREEN_LIBRARY: ol_library_view(&b, a, book, cover ? &bmp : NULL); break;
-        case OL_SCREEN_PLAYER: ol_player_view(&b, a, book, cover ? &bmp : NULL, pos, now); break;
-        case OL_SCREEN_CHAPTERS: ol_chapters_view(&b, a); break;
-        case OL_SCREEN_SETTINGS: ol_settings_view(&b, a); break;
-        default: return OL_ERR_STATE;
-        }
+        sys->foreground->render(&sys->arena, sys, &b);
         flush(user, &b);
     }
+    sys->dirty = false;
     return OL_OK;
 }

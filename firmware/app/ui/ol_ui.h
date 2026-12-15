@@ -29,6 +29,7 @@ const char *ol_screen_name(ol_screen_t s);
 typedef enum {
     OL_SETTING_SLEEP_TIMER = 0,
     OL_SETTING_SEEK_STEP,
+    OL_SETTING_VOLUME,
     OL_SETTING_COUNT
 } ol_setting_t;
 

@@ -26,7 +26,7 @@ int main(int argc, char **argv)
     if (!f) return 1;
     uint16_t pixels[320*20];
     ol_gfx_band_t band = {pixels, 320, 0, 20};
-    int r = ol_render_frame(&app, &ports.fs, &band, ol_ppm_band, f, 0);
+    int r = ol_render_frame(&app, &band, ol_ppm_band, f);
     int failed = ferror(f);
     return fclose(f) || failed || r != OL_OK;
 }

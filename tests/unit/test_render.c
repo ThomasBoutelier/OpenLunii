@@ -31,7 +31,8 @@ static void ol_compare(void)
         size_t end = 320u*c.height+1;
         for (size_t j = 0; j <= end; j++) ol_storage[j] = OL_GUARD;
         ol_gfx_band_t b = {ol_storage+1, 320, 0, c.height};
-        OL_CHECK_EQ_INT(ol_render_frame(&ol_app, &ol_app.ports.fs, &b, ol_capture, &c, 1000), OL_OK);
+        OL_CHECK_EQ_INT(ol_render_frame(&ol_app, &b, ol_capture, &c), OL_OK);
+        OL_CHECK(!ol_app.dirty);
         OL_CHECK_EQ_INT(c.next, 240);
     }
     OL_CHECK(memcmp(ol_reference, ol_reference+320*12, 320*220*sizeof(uint16_t)) != 0);
@@ -63,17 +64,20 @@ OL_TEST(ol_screen_bands)
     OL_CHECK_EQ_INT(ol_app.volume, 0);
     ol_app_power_event(&ol_app, OL_POWER_LOW_BATTERY, 100);
     OL_CHECK(ol_app.low_battery && ol_app.player.state == OL_PLAYER_PAUSED);
-    OL_CHECK_EQ_INT(ol_app.ui.screen, OL_SCREEN_PLAYER);
+    OL_CHECK_EQ_INT(ol_app_ui(&ol_app)->screen, OL_SCREEN_PLAYER);
     ol_compare();
     ol_app_power_event(&ol_app, OL_POWER_BATTERY_OK, 100);
     OL_CHECK(!ol_app.low_battery);
     ol_app_handle_event(&ol_app, OL_EVT_OK, 100);
-    OL_CHECK_EQ_INT(ol_app.ui.screen, OL_SCREEN_CHAPTERS);
+    OL_CHECK_EQ_INT(ol_app_ui(&ol_app)->screen, OL_SCREEN_CHAPTERS);
     ol_compare();
     ol_app_handle_event(&ol_app, OL_EVT_HOME_LONG, 100);
-    OL_CHECK_EQ_INT(ol_app.ui.screen, OL_SCREEN_SETTINGS);
+    OL_CHECK_EQ_INT(ol_app_ui(&ol_app)->screen, OL_SCREEN_SETTINGS);
     ol_compare();
-    ol_app.ui.screen = OL_SCREEN_LIBRARY;
+    ol_app_handle_event(&ol_app, OL_EVT_HOME, 100);
+    ol_app_handle_event(&ol_app, OL_EVT_HOME, 100);
+    ol_app_handle_event(&ol_app, OL_EVT_HOME, 100);
+    OL_CHECK_EQ_INT(ol_app_ui(&ol_app)->screen, OL_SCREEN_LIBRARY);
     ol_app.library.count = 0;
     ol_compare();
 }

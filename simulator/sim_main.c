@@ -54,19 +54,19 @@ static void fmt_time(char *buf, size_t n, uint32_t ms)
 static void render(void)
 {
     char a[16], b[16];
-    printf("\n┌──────────── écran : %s ────────────\n", ol_screen_name(app.ui.screen));
-    switch (app.ui.screen) {
+    printf("\n┌──────────── écran : %s ────────────\n", ol_screen_name(ol_app_ui(&app)->screen));
+    switch (ol_app_ui(&app)->screen) {
     case OL_SCREEN_LIBRARY:
         if (app.library.count == 0) {
             printf("│ (aucun livre dans /audiobooks)\n");
             break;
         }
         {
-            const ol_book_summary_t *s = &app.library.books[app.ui.library_sel];
+            const ol_book_summary_t *s = &app.library.books[ol_app_ui(&app)->library_sel];
             const ol_progress_entry_t *e = ol_progress_get(&app.progress, s->id);
             fmt_time(a, sizeof a, s->duration_ms);
             printf("│ [couverture] %s\n│ %s — %s\n│ livre %u/%u%s\n", s->id, s->title,
-                   s->author, app.ui.library_sel + 1, app.library.count,
+                   s->author, ol_app_ui(&app)->library_sel + 1, app.library.count,
                    e ? "  (en cours)" : "");
             printf("│ durée %s, %u chapitre(s)\n", a, s->chapter_count);
         }
@@ -84,9 +84,9 @@ static void render(void)
             fmt_time(a, sizeof a, ol_sleep_timer_remaining_ms(&app.sleep, now));
             printf("│ minuterie : %s\n", a);
         }
-        if (app.ui.screen == OL_SCREEN_CHAPTERS) {
+        if (ol_app_ui(&app)->screen == OL_SCREEN_CHAPTERS) {
             for (int d = -1; d <= 1; d++) {
-                int i = (int)app.ui.chapter_sel + d;
+                int i = (int)ol_app_ui(&app)->chapter_sel + d;
                 if (i < 0 || i >= app.book.chapter_count) continue;
                 printf("│ %s %u. %s\n", d == 0 ? "▶" : " ", i + 1, app.book.chapters[i].title);
             }
@@ -94,12 +94,12 @@ static void render(void)
         break;
     }
     case OL_SCREEN_SETTINGS: {
-        const char *names[OL_SETTING_COUNT] = {"Minuterie", "Pas molette"};
+        const char *names[OL_SETTING_COUNT] = {"Minuterie", "Pas molette", "Volume"};
         for (int i = 0; i < OL_SETTING_COUNT; i++) {
             unsigned v = i == OL_SETTING_SLEEP_TIMER ? app.sleep.minutes
-                                                     : (unsigned)(app.seek_step_ms / 1000);
-            printf("│ %s %s : %u %s\n", i == app.ui.settings_sel ? "▶" : " ", names[i], v,
-                   i == OL_SETTING_SLEEP_TIMER ? "min" : "s");
+                                                     : i == OL_SETTING_VOLUME ? app.volume : (unsigned)(app.seek_step_ms / 1000);
+            printf("│ %s %s : %u %s\n", i == ol_app_ui(&app)->settings_sel ? "▶" : " ", names[i], v,
+                   i == OL_SETTING_SLEEP_TIMER ? "min" : i == OL_SETTING_VOLUME ? "%" : "s");
         }
         break;
     }

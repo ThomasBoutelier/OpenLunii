@@ -20,5 +20,8 @@ set(OL_APP_SOURCES
   ${OL_APP_DIR}/gfx/ol_gfx.c
   ${OL_APP_DIR}/gfx/ol_bmp.c
   ${OL_APP_DIR}/gfx/ol_render.c
+  ${OL_APP_DIR}/sys/ol_sys.c
+  ${OL_APP_DIR}/apps/audiobooks/ol_audiobooks.c
+  ${OL_APP_DIR}/apps/settings/ol_settings.c
   ${OL_APP_DIR}/ol_app.c
 )

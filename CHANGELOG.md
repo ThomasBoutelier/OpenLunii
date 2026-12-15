@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+- Added a portable app manager with one shared arena for audiobooks and settings, continuous playback across app switches, immediate saves on explicit events and periodic saves limited to one per 30 seconds (ADR 0005).
+
 - Added timestamped UART bench sessions, guarded RAM bring-up, French diagnostics and GPIO transition reports.
 
 - Added a measurement-only V2 firmware link with enforced QSPI, RAM and stack budgets and a GCC stack report.

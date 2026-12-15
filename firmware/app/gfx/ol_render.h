@@ -9,6 +9,8 @@
 #define OL_SCREEN_HEIGHT 240
 
 /* band fournit w × h pixels réutilisés dès le retour de flush. */
-int ol_render_frame(const ol_app_t *app, const ol_fs_port_t *fs, ol_gfx_band_t *band,
-                    void (*flush)(void *user, const ol_gfx_band_t *band), void *user, uint32_t now_ms);
+void ol_render_audiobooks(void *state, ol_sys_t *sys, ol_gfx_band_t *band);
+void ol_render_settings(void *state, ol_sys_t *sys, ol_gfx_band_t *band);
+int ol_render_frame(ol_sys_t *sys, ol_gfx_band_t *band,
+                    void (*flush)(void *user, const ol_gfx_band_t *band), void *user);
 #endif

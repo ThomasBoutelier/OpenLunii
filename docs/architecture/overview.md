@@ -5,7 +5,7 @@
 ```
 ┌───────────────────────────────────────────────────────────────┐
 │ firmware/app/  — logique applicative, C11, AUCUNE dépendance   │
-│   ol_app (composition, politique de sauvegarde)                │
+│   sys/ (app manager), apps/ (audiobooks, settings)            │
 │   ui/ (navigation)  player/ (machine à états, minuterie)       │
 │   library/ (metadata.json, inventaire)  progress/ (A/B + CRC)  │
 │   input/ (anti-rebond, encodeur)  audio/ (minimp3, PCM→DAC)    │
@@ -33,6 +33,22 @@ Règles :
   ou dans un pilote ; la logique applicative est commune.
 - Chaque port a une implémentation desktop pour les tests.
 
+## Application lifecycle (ADR 0010, step 1)
+
+The portable system core selects one foreground app from a constant table,
+checks its required capabilities and lends it a statically sized, aligned
+union for its state. A switch suspends and closes the old app before
+initializing and activating the next. Long HOME opens settings. Returning
+restores the audiobook screen and selection. Playback continues in the
+resident player service while settings is open.
+
+The core owns volume, sleep expiry, power events, progress writes and redraw
+requests. Each frame uses the foreground app's band renderer. The first
+Progress follows ADR 0005: explicit events (pause, seek, chapter change,
+sleep timer, low battery, shutdown) are written immediately; periodic
+updates and retries after a failed write are limited to one attempt per
+30 seconds. A power cut during playback loses at most that interval. The simulators enter this core through `ol_app`.
+
 ## Flux principaux
 
 **Démarrage** : `ol_app_init` → chargement de la progression (emplacement
@@ -47,10 +63,6 @@ dernier livre écouté (sans lecture automatique).
 position). Sur cible, le port audio enchaînera : FatFs → `ol_mp3` (minimp3)
 → `ol_pcm_to_dac12` → DMA → DAC cadencé par TIM6 (comme le firmware
 d'origine).
-
-**Progression** : chaque changement notable du lecteur notifie `ol_app`,
-qui met à jour la table en RAM et écrit (immédiatement pour un événement,
-au plus toutes les 30 s pendant la lecture).
 
 ## Choix d'exécution
 

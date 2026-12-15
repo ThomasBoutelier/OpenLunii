@@ -48,7 +48,7 @@ OL_TEST(open_book_from_library_plays)
     OL_CHECK_EQ_INT(app.library.count, 2);
     ev(OL_EVT_WHEEL_CW); /* "Le Petit Prince" (trié après "Alice") */
     ev(OL_EVT_OK);
-    OL_CHECK_EQ_INT(app.ui.screen, OL_SCREEN_PLAYER);
+    OL_CHECK_EQ_INT(ol_app_ui(&app)->screen, OL_SCREEN_PLAYER);
     OL_CHECK_EQ_INT(app.player.state, OL_PLAYER_PLAYING);
     OL_CHECK_EQ_STR(fa.path, "/audiobooks/petit-prince/001.mp3");
 }
@@ -72,7 +72,7 @@ OL_TEST(power_cut_loses_at_most_autosave_interval)
         OL_CHECK(75000u - abs <= OL_AUTOSAVE_INTERVAL_MS);
     }
     /* Le dernier livre est présélectionné au redémarrage. */
-    OL_CHECK_EQ_INT(app.ui.library_sel, 1);
+    OL_CHECK_EQ_INT(ol_app_ui(&app)->library_sel, 1);
 }
 
 OL_TEST(pause_saves_immediately_and_resume_is_exact)

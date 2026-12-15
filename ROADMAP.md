@@ -41,6 +41,8 @@ Dernière mise à jour : 2026-12-15.
 
 ## Phase 2 — MVP livre audio
 
+- 🧪 ADR 0010 step 1 implemented and host-tested: audiobooks and settings share one foreground app arena.
+
 - 🧪 Bibliothèque (scan, metadata.json, tri)
 - 🧪 Machine à états du lecteur (pause, ±30 s, chapitres, fin, erreurs)
 - 🧪 Progression résistante aux coupures (A/B, CRC, séquence)

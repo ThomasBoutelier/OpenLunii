@@ -190,7 +190,7 @@ int main(int argc, char **argv)
         ol_audio_event_t event;
         if (ol_sdl_audio_update(&g.audio, &event)) ol_app_audio_event(&g.app, event, g.now);
         ol_app_tick(&g.app, g.now);
-        if (ol_render_frame(&g.app, &g.ports.fs, &band, ol_upload, &g, g.now) != OL_OK) g.failed = true;
+        if (g.app.dirty && ol_render_frame(&g.app, &band, ol_upload, &g) != OL_OK) g.failed = true;
         SDL_SetRenderDrawColor(renderer, 236, 156, 98, 255);
         SDL_RenderClear(renderer);
         SDL_Rect panel_rect = {0, OL_PANEL_Y, OL_PANEL_W, OL_PANEL_H};
