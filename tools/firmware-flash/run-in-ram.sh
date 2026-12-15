@@ -31,7 +31,7 @@ if [ "${OL_SKIP_IDENTIFY:-0}" != "1" ]; then
 fi
 
 # 3. OpenOCD en arrière-plan, arrêté à la sortie du script.
-LOG="$(mktemp -t openocd-lunii)"
+LOG="$(mktemp "${TMPDIR:-/tmp}/openocd-lunii-XXXXXXXX")"
 openocd -f "$CFG" >"$LOG" 2>&1 &
 OCD=$!
 trap 'kill $OCD 2>/dev/null || true; echo "journal OpenOCD : $LOG"' EXIT

@@ -30,8 +30,9 @@ No transitive dependencies: none of these components pulls other code.
 | FFmpeg | audiobook converter and demo card (external program) | LGPL-2.1+/GPL |
 | CMake, Ninja, Python 3 standard library | build and tools | BSD-3-Clause, Apache-2.0, PSF |
 | OpenOCD | SWD access on the bench (external program) | GPL-2.0 |
+| pyserial (optional) | UART capture on the bench (`tools/bench/uart_log.py` falls back to a POSIX tty without it) | BSD-3-Clause |
 
-The Python tools use only the Python standard library.
+The Python tools use only the Python standard library, except the optional pyserial.
 
 ## Test fixtures
 

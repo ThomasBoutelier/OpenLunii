@@ -61,6 +61,9 @@ add_test(NAME integration_app COMMAND test_app)
 # Tests Python des outils (si python3 est disponible).
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
+  add_test(NAME tools_memory_budget
+           COMMAND ${Python3_EXECUTABLE} -m unittest discover -s scripts -p "test_*.py"
+           WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
   foreach(tool audiobook-converter firmware-flash bench)
     add_test(NAME tools_${tool}
              COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tools/${tool} -p "test_*.py"

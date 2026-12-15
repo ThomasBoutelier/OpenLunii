@@ -15,6 +15,7 @@ compile_commands.json
 # Sauvegardes et dumps d'appareils : données propres à chaque appareil
 # (numéro de série, clés), JAMAIS dans Git.
 /backups/
+/bench-results/
 *.dump
 fa.bin
 *.fa.bin

@@ -4,6 +4,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+- Added timestamped UART bench sessions, guarded RAM bring-up, French diagnostics and GPIO transition reports.
+
+- Added a measurement-only V2 firmware link with enforced QSPI, RAM and stack budgets and a GCC stack report.
+
 - Added a portable HTTP and Audiobookshelf client for books and podcasts, with resumable downloads and a durable offline progress queue tested against an in-memory server.
 
 ### Ajouté — rendu graphique et simulation

@@ -115,9 +115,16 @@ class BackupScriptTests(unittest.TestCase):
         fake = FakeEnv(scenario)
         self.addCleanup(fake.cleanup)
         name = f"test-{os.getpid()}-{len(fake.dir.name)}"
-        p = subprocess.run(["bash", str(self.script), name], env=fake.env, capture_output=True,
+        # Run the real backup script in a disposable tree, away from device data.
+        script = fake.dir / "tools/firmware-backup" / self.script.name
+        script.parent.mkdir(parents=True)
+        shutil.copyfile(self.script, script)
+        for folder in ("bench", "firmware-flash"):
+            (fake.dir / "tools" / folder).symlink_to(ROOT / "tools" / folder)
+        (script.parent / "backup_manifest.py").symlink_to(self.script.parent / "backup_manifest.py")
+        p = subprocess.run(["bash", str(script), name], env=fake.env, capture_output=True,
                            text=True, timeout=120)
-        out_root = ROOT / "backups" / name
+        out_root = fake.dir / "backups" / name
         self.addCleanup(shutil.rmtree, out_root, True)
         dirs = sorted(out_root.glob("*")) if out_root.exists() else []
         return p, fake, (dirs[-1] if dirs else None)

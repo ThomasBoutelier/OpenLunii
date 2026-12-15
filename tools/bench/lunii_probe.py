@@ -108,6 +108,9 @@ def parse_log(text: str) -> Identity:
                                "laisser la Lunii démarrer normalement, ne pas faire de reset")
     else:
         ident.notes.append("registres QUADSPI illisibles")
+    for required in ("FLASHSIZE", "FLASH_OPTCR"):
+        if required not in r:
+            ident.reasons.append(f"Missing identification register: {required}")
     if ident.reasons:
         ident.verdict = "REFUS"
     else:
@@ -131,7 +134,12 @@ def run_identify() -> tuple[Identity, str]:
     except subprocess.TimeoutExpired:
         raise SystemExit("OpenOCD ne répond pas (30 s) : vérifier la sonde")
     log = p.stdout + p.stderr
-    return parse_log(log), log
+    ident = parse_log(log)
+    if p.returncode:
+        ident.ok_for_v2_backup = False
+        ident.verdict = "REFUS"
+        ident.reasons.append(f"OpenOCD exit status: {p.returncode}")
+    return ident, log
 
 
 def report(ident: Identity) -> str:

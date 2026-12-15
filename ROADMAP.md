@@ -19,6 +19,10 @@ Dernière mise à jour : 2026-12-15.
 
 ## Phase 1 — Bring-up matériel V2
 
+- 🧪 Bench session capture and diagnostics tested on the host. First on-device session remains pending ([checklist](docs/development/bench-checklist.md)).
+
+- 🧪 Full application memory budgets checked on the cross-build ([measurements](docs/architecture/memory-budget.md)).
+
 - ✅ Toolchain (ARM GNU 14.3, CMake, Ninja, OpenOCD)
 - ✅ Firmware minimal compilable (RAM et QSPI)
 - ✅ Scripts d'édition de liens RAM / QSPI + garde-fou d'adresses

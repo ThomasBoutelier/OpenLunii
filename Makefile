@@ -60,3 +60,8 @@ sim-gui: host
 
 demo-sd:
 	python3 scripts/demo_sd.py "$(BUILD)/demo-sd"
+
+.PHONY: bench-identify bench-console bench-report
+BENCH_NAME = $(if $(NAME),$(NAME),v2-bench)
+bench-identify bench-console bench-report:
+	python3 tools/bench/session.py --name "$(BENCH_NAME)" $(patsubst bench-%,%,$@)
