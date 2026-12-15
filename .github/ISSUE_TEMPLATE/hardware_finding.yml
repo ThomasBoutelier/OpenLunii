@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: Hardware finding
+description: Share an observation about Lunii hardware (pinout, component, measurement)
+labels: [hardware]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe facts in your own words. Never paste decompiled code or attach dumps.
+  - type: input
+    id: model
+    attributes: {label: Model and revision (e.g. V2, board marking)}
+    validations: {required: true}
+  - type: textarea
+    id: finding
+    attributes: {label: Finding}
+    validations: {required: true}
+  - type: dropdown
+    id: status
+    attributes:
+      label: Status (docs/hardware/README.md)
+      options: [EXP - measured on a device, DOC - public documentation, DOC-D - read in decompiled firmware, HYP - hypothesis]
+    validations: {required: true}
+  - type: textarea
+    id: source
+    attributes: {label: Source / method (photo, measurement, datasheet, address)}

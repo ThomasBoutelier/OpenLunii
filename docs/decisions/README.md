@@ -10,7 +10,10 @@ modifié : on le remplace par un nouvel ADR qui le rend obsolète.
 | [0003](0003-bring-up-sans-rtos.md) | Bring-up sans RTOS ni HAL, registres CMSIS | Accepté |
 | [0004](0004-decodeur-mp3.md) | Décodeur minimp3, MP3 mono CBR | Accepté |
 | [0005](0005-persistance-progression.md) | Progression : double emplacement A/B + séquence + CRC | Accepté |
-| [0006](0006-references-et-licences.md) | Usage des références sans licence ; licence du projet | Proposé (licence à choisir) |
+| [0006](0006-references-et-licences.md) | Usage des références sans licence ; licence du projet | Accepté (GPL-3.0-only) |
 | [0007](0007-rendu-par-bandes.md) | Rendre l’interface par bandes horizontales | Accepté |
 | [0008](0008-double-demarrage-v2.md) | Cohabitation firmware officiel / OpenLunii en V2 : bascule par fa.bin | Accepté pour étude |
 | [0009](0009-reseau-v3-esp-at.md) | Réseau V3 : ESP-AT d'origine derrière un port abstrait | Accepté |
+| [0010](0010-application-architecture.md) | From an audiobook player to an application platform | Accepted |
+| [0011](0011-media-library-model.md) | Media library model: audiobooks, podcasts, music | Accepted |
+| [0012](0012-dual-boot-and-recovery.md) | True dual boot and install/restore without disassembly | Proposed |

@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# CI : tests hôte (C avec ASan/UBSan + Python) et compilation des firmwares.
-# Inactive tant que le dépôt n'est pas publié (aucune publication sans
-# autorisation explicite du mainteneur).
+# CI: host tests (C under ASan/UBSan + Python), firmware build, licence and
+# history checks. Read-only permissions; never talks to hardware.
 name: ci
 on: [push, pull_request]
+permissions:
+  contents: read
 
 jobs:
   host-tests:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build ffmpeg libsdl2-dev
       - run: make test
 
   firmware:
@@ -31,3 +32,15 @@ jobs:
             build/firmware/*.elf
             build/firmware/*.bin
             build/firmware/*.map
+
+  hygiene:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: scripts/audit_history.sh
+      - name: SPDX headers
+        run: |
+          missing=$(git ls-files '*.c' '*.h' '*.py' '*.sh' '*.cmake' 'CMakeLists.txt' '*.ld' | grep -v '^firmware/third_party/' | while read f; do head -5 "$f" | grep -q SPDX-License-Identifier || echo "$f"; done)
+          if [ -n "$missing" ]; then echo "Missing SPDX header:"; echo "$missing"; exit 1; fi

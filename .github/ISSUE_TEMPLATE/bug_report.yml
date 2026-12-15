@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: Bug report
+description: Something does not work as expected (simulator, tools or firmware)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never attach Lunii firmware, memory dumps, backups, serial numbers or keys.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Simulator, Desktop tools, Firmware on a Lunii V2, Firmware on a Lunii V3, Documentation]
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: OS, commit, Lunii model and hardware revision if relevant, console log (UART) if any.

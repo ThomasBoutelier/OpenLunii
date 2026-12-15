@@ -1,6 +1,6 @@
 # 0006 — Références sans licence ; licence du projet
 
-Statut : proposé (2026-12-15) — **décision du mainteneur requise**
+Statut : **accepté** (2026-12-15) — licence GPL-3.0-only retenue par le mainteneur ; publication décidée, après audit d'historique (scripts/audit_history.sh) et accord explicite pour l'envoi.
 
 ## Contexte
 Lunii.RE, Lunii_v3.RE et Tsukuyomi n'ont pas de licence : leur code n'est

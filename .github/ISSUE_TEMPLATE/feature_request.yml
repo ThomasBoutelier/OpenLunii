@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: Feature or app idea
+description: Propose a feature or a new OpenLunii application
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes: {label: What need does it address (for children or parents)?}
+    validations: {required: true}
+  - type: textarea
+    id: idea
+    attributes: {label: Proposal}
+  - type: textarea
+    id: constraints
+    attributes: {label: Hardware needs (screen, Wi-Fi, storage, RAM) and models concerned}
