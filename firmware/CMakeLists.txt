@@ -1,0 +1,69 @@
+# OpenLunii — build cible STM32F730 (Lunii V2 pour commencer).
+#   cmake -S firmware -B build/firmware -G Ninja \
+#         -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake
+# (le Makefile racine le fait : `make firmware`)
+cmake_minimum_required(VERSION 3.20)
+project(openlunii_firmware C ASM)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS ON) # attributs GCC dans les en-têtes CMSIS
+
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE MinSizeRel)
+endif()
+set(CMAKE_C_FLAGS_MINSIZEREL "-Os -g3")
+
+get_filename_component(OL_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+set(TP ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+set(OL_WARNINGS -Wall -Wextra -Wshadow -Wpointer-arith -Wundef -Wformat=2 -Werror)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+# --- Bibliothèque applicative compilée pour la cible (contrôle de taille) ----
+include(${CMAKE_CURRENT_SOURCE_DIR}/app/sources.cmake)
+add_library(openlunii_app_target STATIC ${OL_APP_SOURCES})
+target_include_directories(openlunii_app_target PUBLIC app hal ${TP}/jsmn ${TP}/minimp3)
+target_compile_options(openlunii_app_target PRIVATE ${OL_WARNINGS})
+set_source_files_properties(app/audio/ol_mp3.c PROPERTIES COMPILE_OPTIONS "-Wno-shadow;-Wno-undef")
+
+# --- BSP STM32F7 ------------------------------------------------------------
+add_library(ol_bsp_stm32f7 OBJECT
+  bsp/stm32f7/bsp.c
+  bsp/stm32f7/syscalls.c
+  ${TP}/cmsis_device_f7/Source/startup_stm32f730xx.s)
+target_include_directories(ol_bsp_stm32f7 PUBLIC
+  bsp/stm32f7 ${TP}/cmsis_device_f7/Include ${TP}/cmsis_core/Include)
+target_compile_definitions(ol_bsp_stm32f7 PUBLIC STM32F730xx)
+target_compile_options(ol_bsp_stm32f7 PRIVATE $<$<COMPILE_LANGUAGE:C>:${OL_WARNINGS}>)
+
+# --- Firmware de bring-up V2 ------------------------------------------------
+# Deux variantes du même code :
+#   *-ram  : chargée en RAM par SWD (aucune écriture flash) — VOIE RECOMMANDÉE
+#   *-qspi : image fa.bin pour la QSPI — EXPÉRIMENTALE, ne pas installer
+#            avant validation de l'algorithme CRC (voir tools/firmware-flash)
+function(ol_firmware name linker_script allowed_ranges)
+  add_executable(${name} boards/lunii-v2/bringup_main.c)
+  set_target_properties(${name} PROPERTIES SUFFIX ".elf")
+  target_include_directories(${name} PRIVATE boards/lunii-v2)
+  target_link_libraries(${name} PRIVATE ol_bsp_stm32f7)
+  target_compile_options(${name} PRIVATE ${OL_WARNINGS})
+  target_link_options(${name} PRIVATE
+    -T${CMAKE_CURRENT_SOURCE_DIR}/linker/${linker_script}
+    -Wl,-Map=${name}.map -Wl,--print-memory-usage)
+  set_target_properties(${name} PROPERTIES LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/linker/${linker_script})
+  add_custom_command(TARGET ${name} POST_BUILD
+    # Garde-fou : refuse toute section chargeable hors des plages autorisées.
+    COMMAND ${Python3_EXECUTABLE} -I ${OL_ROOT}/scripts/check_elf_regions.py
+            --readelf ${CMAKE_READELF} $<TARGET_FILE:${name}> ${allowed_ranges}
+    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${name}> ${name}.bin
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${name}>
+    VERBATIM)
+endfunction()
+
+ol_firmware(lunii-v2-bringup-ram stm32f730_ram.ld "0x20000000-0x20040000")
+ol_firmware(lunii-v2-bringup-qspi stm32f730_qspi_v2.ld "0x90000000-0x90040000")
+
+# Rapport de taille de la logique applicative sur cible.
+add_custom_target(app-size ALL
+  COMMAND ${CMAKE_SIZE} -t $<TARGET_FILE:openlunii_app_target>
+  DEPENDS openlunii_app_target VERBATIM)
