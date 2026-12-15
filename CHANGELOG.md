@@ -1,0 +1,25 @@
+# Journal des modifications
+
+Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
+
+## [Non publié]
+
+### Ajouté — 2026-12-15 (itération 1)
+- Structure du dépôt, Makefile, CMake hôte et cible, CI (inactive).
+- Toolchain ARM GNU 14.3.rel1 locale (`make toolchain`), dépendances
+  vendorisées et épinglées (CMSIS, jsmn, minimp3).
+- Logique applicative portable : entrées (anti-rebond, appui long,
+  encodeur), bibliothèque et `metadata.json`, lecteur (machine à états),
+  minuterie, progression A/B résistante aux coupures, navigation UI,
+  décodage MP3 en flux (minimp3), conversion PCM → DAC 12 bits, composition
+  `ol_app` avec politique de sauvegarde.
+- 60 tests unitaires, 9 tests d'intégration et 16 tests Python (outils),
+  sous ASan/UBSan.
+- Simulateur terminal (`make sim`).
+- Firmware de bring-up Lunii V2 (console UART4, identification, explorateur
+  GPIO passif), variantes RAM et QSPI ; garde-fou d'adresses ELF.
+- Outils : import de livres audio (FFmpeg), sauvegarde SWD en lecture
+  seule, analyse/empaquetage `fa.bin` V2 verrouillé, lancement en RAM.
+- Documentation : matériel V1/V2/V3 avec statuts, matrice GPIO,
+  cartographie mémoire, méthodes de démarrage, guide des premières
+  manipulations, 6 ADR, références et licences.
