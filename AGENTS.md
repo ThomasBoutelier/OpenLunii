@@ -54,6 +54,24 @@ physical manipulation must be described step by step
 9. Dumps, backups, serial numbers, keys, secrets, Lunii firmware or
    decompiled code: never in Git (`backups/`, `references/` ignored).
 
+## Quality rules (mandatory)
+
+1. **Never weaken a test to work around a regression.** Existing tests are
+   functional contracts: an assertion may only change when the requirement
+   itself changes, and that change must be stated and justified in the
+   commit message (and in the ADR when it is a design requirement).
+2. Any change to a requirement (behaviour, limit, safety rule) is explicit:
+   commit message + docs/ADR, never hidden inside an implementation commit.
+3. Every new feature, including code written by an AI assistant, is
+   reviewed by a second party (human or another agent) and verified by
+   running `make test` and `make firmware` before commit.
+4. Critical mechanisms (progress persistence, CRC/image checks, backup
+   integrity, bench safety guards) get targeted mutation tests where
+   relevant: deliberately break the mechanism and check a test fails
+   (`scripts/mutation_check.py`).
+5. Hardware drivers are "compiled only" until validated on a real device;
+   record the validation (date, device, log) in the ROADMAP.
+
 ## Architecture (details: docs/architecture/overview.md, ADR 0010)
 
 - `firmware/app/`: portable C11, no hardware dependency, **no dynamic
