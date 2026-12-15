@@ -96,3 +96,28 @@ add_custom_command(TARGET ${OL_SIZECHECK} POST_BUILD
           CMakeFiles/openlunii_app_target.dir CMakeFiles/ol_bsp_stm32f7.dir CMakeFiles/${OL_SIZECHECK}.dir
   BYPRODUCTS ${OL_SIZECHECK}.map ${OL_SIZECHECK}-stack.txt
   VERBATIM)
+
+# --- Independent V2 diagnostic firmwares (RAM only, never flashed) -----------
+# Each one tests one subsystem and prints PASS/FAIL/WAIT-USER on UART4.
+# Drivers are compiled only: not validated on hardware (docs/hardware/lunii-v2/drivers.md).
+function(ol_diag name)
+  set(target lunii-v2-diag-${name}-ram)
+  add_executable(${target} ${ARGN} app/core/ol_common.c)
+  set_target_properties(${target} PROPERTIES SUFFIX ".elf")
+  target_include_directories(${target} PRIVATE boards/lunii-v2 drivers/stm32f7 app hal ${TP}/font8x8)
+  target_link_libraries(${target} PRIVATE ol_bsp_stm32f7)
+  target_compile_options(${target} PRIVATE ${OL_WARNINGS})
+  target_link_options(${target} PRIVATE
+    -T${CMAKE_CURRENT_SOURCE_DIR}/linker/stm32f730_ram.ld -Wl,-Map=${target}.map)
+  add_custom_command(TARGET ${target} POST_BUILD
+    COMMAND ${Python3_EXECUTABLE} -I ${OL_ROOT}/scripts/check_elf_regions.py
+            --readelf ${CMAKE_READELF} $<TARGET_FILE:${target}> 0x20000000-0x20040000
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${target}>
+    VERBATIM)
+endfunction()
+
+ol_diag(input boards/lunii-v2/diag/main_input.c app/input/ol_input.c)
+ol_diag(audio boards/lunii-v2/diag/main_audio.c drivers/stm32f7/ol_audio_dac.c
+        drivers/stm32f7/ol_amp.c drivers/stm32f7/ol_clock.c app/hw/ol_tone.c app/hw/ol_amp_seq.c)
+ol_diag(lcd boards/lunii-v2/diag/main_lcd.c drivers/stm32f7/ol_lcd_ili9341.c
+        drivers/stm32f7/ol_clock.c app/hw/ol_ili9341_seq.c app/gfx/ol_gfx.c)

@@ -25,6 +25,8 @@ Dernière mise à jour : 2026-12-15 (fin de l'itération 2).
 
 ## Phase 1 — Bring-up matériel V2
 
+- 🧪 Independent RAM diagnostic firmwares (diag-input, diag-audio, diag-lcd) and STM32F7 drivers (ol_clock, ol_amp, ol_audio_dac, ol_lcd_ili9341) implemented and host-tested.
+
 - 🧪 Bench session capture and diagnostics tested on the host. First on-device session remains pending ([checklist](docs/development/bench-checklist.md)).
 
 - 🧪 Portable hardware driver helpers (ol_tone, ol_amp_seq, ol_ili9341_seq) host-tested.
@@ -39,11 +41,11 @@ Dernière mise à jour : 2026-12-15 (fin de l'itération 2).
 - 🧪 Logs UART4 : compilés seulement
 - 🧪 Lecture des boutons/molette : brochage DOC-D, décodeur de molette 10 positions testé sur ordinateur, bring-up compilé seulement
 - ⏳ Sauvegarde SWD de chaque appareil — **manipulation**
-- ⏳ Initialiser l'écran (ILI9341 probable sur SPI4, brochage DOC-D)
-- ⏳ Afficher une image
+- 🧪 Initialiser l'écran (ILI9341 sur SPI4, brochage DOC-D) : pilote écrit et diag-lcd prêt
+- 🧪 Afficher une image : rendu par bandes (mire barres, damier, texte) prêt en RAM
 - ⏳ Lire la carte SD (SDMMC2 + FatFs)
-- ⏳ Sortie audio (DAC PA4 + TIM6 + DMA1 S5, ampli PC4/PC5 : DOC-D)
-- ⏳ Produire un signal sonore
+- 🧪 Sortie audio (DAC PA4 + TIM6 + DMA1 S5, ampli PC4/PC5 : DOC-D) : pilote écrit et diag-audio prêt
+- 🧪 Produire un signal sonore : générateur sinusoïdal 440 Hz borné (≤ 1/16) prêt en RAM
 - ⏳ Lire un premier MP3 (décodeur 🧪 sur ordinateur)
 - 🧪 Modèle CRC du bootloader confirmé hors ligne sur deux images officielles ; préparation de fa.bin **verrouillée** tant que la restauration n'est pas testée
 

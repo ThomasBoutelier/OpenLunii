@@ -4,9 +4,12 @@
  * @brief Unit tests for portable driver helpers (ol_tone, ol_amp_seq, ol_ili9341_seq).
  */
 #include "hw/ol_amp_seq.h"
+#include "hw/ol_audio_buf.h"
 #include "hw/ol_ili9341_seq.h"
 #include "hw/ol_tone.h"
 #include "ol_test.h"
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* --- Tests for ol_tone --- */
@@ -366,6 +369,224 @@ OL_TEST(ili9341_reject_out_of_range)
     OL_CHECK_EQ_INT(ol_ili9341_seq_window(NULL, 4, 0, 0, 319, 19), 0);
 }
 
+/* --- Additional Tests for V2 Hardware Bring-Up Components --- */
+
+OL_TEST(tone_amplitude_safety_bound_one_sixteenth)
+{
+    /* Requirement: amplitude bound <= 1/16 of full scale (2048 / 16 = 128) */
+    OL_CHECK(OL_TONE_MAX_AMPLITUDE <= (2048u / 16u));
+
+    ol_tone_t t;
+    ol_tone_init(&t, 16000, 440, OL_TONE_MAX_AMPLITUDE);
+
+    static uint16_t samples[2000];
+    ol_tone_fill(&t, samples, 2000);
+
+    const uint16_t min_bound = (uint16_t)((OL_TONE_MIDSCALE - (2048u / 16u)) << 4);
+    const uint16_t max_bound = (uint16_t)((OL_TONE_MIDSCALE + (2048u / 16u)) << 4);
+
+    for (size_t i = 0; i < 2000; i++) {
+        OL_CHECK(samples[i] >= min_bound);
+        OL_CHECK(samples[i] <= max_bound);
+        OL_CHECK((samples[i] & 0x000Fu) == 0); /* 12-bit left aligned */
+    }
+}
+
+static void mock_audio_refill(uint16_t *dest, size_t num_samples, void *user)
+{
+    uint16_t pattern = *(uint16_t *)user;
+    for (size_t i = 0; i < num_samples; i++) {
+        dest[i] = pattern;
+    }
+}
+
+OL_TEST(buffer_refill_ping_pong_logic)
+{
+    #define TEST_HALF_SIZE 64u
+    uint16_t buffer[2 * TEST_HALF_SIZE];
+    ol_audio_buf_mgr_t mgr;
+
+    /* Initialize and verify midscale prime */
+    ol_audio_buf_init(&mgr, buffer, TEST_HALF_SIZE);
+    OL_CHECK_EQ_INT(mgr.half_samples, TEST_HALF_SIZE);
+    OL_CHECK_EQ_INT(mgr.refills_half0, 0);
+    OL_CHECK_EQ_INT(mgr.refills_half1, 0);
+    OL_CHECK_EQ_INT(mgr.underruns, 0);
+
+    for (size_t i = 0; i < 2 * TEST_HALF_SIZE; i++) {
+        OL_CHECK_EQ_INT(buffer[i], OL_AUDIO_DAC_MIDSCALE);
+    }
+
+    /* Half-transfer: refill half 0 with 0xAAAA */
+    uint16_t val0 = 0xAAAAu;
+    ol_audio_buf_on_half_transfer(&mgr, mock_audio_refill, &val0);
+    OL_CHECK_EQ_INT(mgr.refills_half0, 1);
+    OL_CHECK_EQ_INT(mgr.refills_half1, 0);
+
+    for (size_t i = 0; i < TEST_HALF_SIZE; i++) {
+        OL_CHECK_EQ_INT(buffer[i], 0xAAAAu);
+    }
+    for (size_t i = TEST_HALF_SIZE; i < 2 * TEST_HALF_SIZE; i++) {
+        OL_CHECK_EQ_INT(buffer[i], OL_AUDIO_DAC_MIDSCALE);
+    }
+
+    /* Full-transfer: refill half 1 with 0x5555 */
+    uint16_t val1 = 0x5555u;
+    ol_audio_buf_on_full_transfer(&mgr, mock_audio_refill, &val1);
+    OL_CHECK_EQ_INT(mgr.refills_half0, 1);
+    OL_CHECK_EQ_INT(mgr.refills_half1, 1);
+
+    for (size_t i = 0; i < TEST_HALF_SIZE; i++) {
+        OL_CHECK_EQ_INT(buffer[i], 0xAAAAu);
+    }
+    for (size_t i = TEST_HALF_SIZE; i < 2 * TEST_HALF_SIZE; i++) {
+        OL_CHECK_EQ_INT(buffer[i], 0x5555u);
+    }
+
+    /* Null callback records an underrun */
+    ol_audio_buf_on_half_transfer(&mgr, NULL, NULL);
+    OL_CHECK_EQ_INT(mgr.underruns, 1);
+}
+
+typedef struct {
+    uint8_t bytes[1024];
+    size_t byte_count;
+    bool cs_active;
+    bool dc_data;
+    size_t cs_assertions;
+    size_t cs_deassertions;
+} mock_spi_t;
+
+static void mock_spi_cmd(mock_spi_t *spi, const ol_ili9341_cmd_t *cmd)
+{
+    /* CS assert (active low) */
+    spi->cs_active = true;
+    spi->cs_assertions++;
+
+    /* D/C low for command */
+    spi->dc_data = false;
+    if (spi->byte_count < sizeof(spi->bytes)) {
+        spi->bytes[spi->byte_count++] = cmd->cmd;
+    }
+
+    /* D/C high for parameter bytes */
+    if (cmd->len > 0) {
+        spi->dc_data = true;
+        for (uint8_t i = 0; i < cmd->len; i++) {
+            if (spi->byte_count < sizeof(spi->bytes)) {
+                spi->bytes[spi->byte_count++] = cmd->data[i];
+            }
+        }
+    }
+
+    /* CS deassert */
+    spi->cs_active = false;
+    spi->cs_deassertions++;
+}
+
+OL_TEST(ili9341_fake_spi_command_flow)
+{
+    mock_spi_t spi;
+    memset(&spi, 0, sizeof(spi));
+
+    ol_ili9341_cmd_t init_cmds[8];
+    size_t count = ol_ili9341_seq_init(init_cmds, 8);
+    OL_CHECK_EQ_INT(count, 5);
+
+    for (size_t i = 0; i < count; i++) {
+        mock_spi_cmd(&spi, &init_cmds[i]);
+    }
+
+    /* Verified CS toggled for each command */
+    OL_CHECK_EQ_INT(spi.cs_assertions, 5);
+    OL_CHECK_EQ_INT(spi.cs_deassertions, 5);
+    OL_CHECK(!spi.cs_active);
+
+    /* Check byte stream:
+     * Cmd 0: 0x01
+     * Cmd 1: 0x11
+     * Cmd 2: 0x3A, 0x55
+     * Cmd 3: 0x36, 0x68
+     * Cmd 4: 0x29
+     * Total bytes = 1 + 1 + 2 + 2 + 1 = 7 bytes */
+    OL_CHECK_EQ_INT(spi.byte_count, 7);
+    OL_CHECK_EQ_INT(spi.bytes[0], 0x01);
+    OL_CHECK_EQ_INT(spi.bytes[1], 0x11);
+    OL_CHECK_EQ_INT(spi.bytes[2], 0x3A);
+    OL_CHECK_EQ_INT(spi.bytes[3], 0x55);
+    OL_CHECK_EQ_INT(spi.bytes[4], 0x36);
+    OL_CHECK_EQ_INT(spi.bytes[5], 0x68);
+    OL_CHECK_EQ_INT(spi.bytes[6], 0x29);
+
+    /* Window command flow for band 0 (0, 0, 319, 19) */
+    mock_spi_t win_spi;
+    memset(&win_spi, 0, sizeof(win_spi));
+
+    ol_ili9341_cmd_t win_cmds[4];
+    size_t win_count = ol_ili9341_seq_window(win_cmds, 4, 0, 0, 319, 19);
+    OL_CHECK_EQ_INT(win_count, 3);
+
+    for (size_t i = 0; i < win_count; i++) {
+        mock_spi_cmd(&win_spi, &win_cmds[i]);
+    }
+
+    /* CASET: 0x2A, 0, 0, 1, 0x3F (5 bytes)
+     * PASET: 0x2B, 0, 0, 0, 0x13 (5 bytes)
+     * RAMWR: 0x2C (1 byte)
+     * Total = 11 bytes */
+    OL_CHECK_EQ_INT(win_spi.byte_count, 11);
+    OL_CHECK_EQ_INT(win_spi.bytes[0], 0x2A);
+    OL_CHECK_EQ_INT(win_spi.bytes[5], 0x2B);
+    OL_CHECK_EQ_INT(win_spi.bytes[10], 0x2C);
+}
+
+OL_TEST(amp_state_machine_pop_prevention)
+{
+    ol_amp_seq_t seq;
+    ol_amp_seq_init(&seq);
+
+    /* Verify initial quiescent state: amp disabled, muted, no midscale */
+    ol_amp_pin_state_t pins = ol_amp_seq_get_pins(&seq);
+    OL_CHECK(!pins.enable);
+    OL_CHECK(pins.mute);
+    OL_CHECK(!pins.dac_midscale);
+
+    /* Request play: DAC midscale must be requested immediately */
+    ol_amp_seq_request(&seq, true);
+    pins = ol_amp_seq_step(&seq, 0);
+
+    /* Invariant: DAC midscale must be asserted BEFORE unmute */
+    OL_CHECK(pins.dac_midscale);
+    OL_CHECK(pins.enable);
+    OL_CHECK(pins.mute); /* Must remain muted during 20 ms ramp */
+
+    /* Advance time to 19 ms: still muted */
+    pins = ol_amp_seq_step(&seq, 19);
+    OL_CHECK(pins.dac_midscale);
+    OL_CHECK(pins.enable);
+    OL_CHECK(pins.mute);
+
+    /* At 20 ms: unmute only now */
+    pins = ol_amp_seq_step(&seq, 20);
+    OL_CHECK(pins.dac_midscale);
+    OL_CHECK(pins.enable);
+    OL_CHECK(!pins.mute);
+
+    /* Request shutdown: immediate mute while midscale remains asserted */
+    ol_amp_seq_request(&seq, false);
+    pins = ol_amp_seq_step(&seq, 100);
+    OL_CHECK(pins.mute);
+    OL_CHECK(pins.enable);
+    OL_CHECK(pins.dac_midscale);
+
+    /* After 20 ms shutdown ramp: enable and midscale lowered */
+    pins = ol_amp_seq_step(&seq, 120);
+    OL_CHECK(pins.mute);
+    OL_CHECK(!pins.enable);
+    OL_CHECK(!pins.dac_midscale);
+}
+
+
 int main(void)
 {
     return OL_RUN(tone_sample_bounds_and_alignment,
@@ -373,6 +594,10 @@ int main(void)
                   tone_frequency_zero_crossings_440hz,
                   tone_amplitude_clamping,
                   tone_continuity_across_fills,
+                  tone_amplitude_safety_bound_one_sixteenth,
+                  buffer_refill_ping_pong_logic,
+                  ili9341_fake_spi_command_flow,
+                  amp_state_machine_pop_prevention,
                   amp_seq_default_state,
                   amp_seq_power_on_delay,
                   amp_seq_headphones_never_switches_while_unmuted,

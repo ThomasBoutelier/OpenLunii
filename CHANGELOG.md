@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+- Added STM32F7 hardware drivers (ol_clock, ol_amp, ol_audio_dac, ol_lcd_ili9341) and independent RAM-only diagnostic firmwares (diag-input, diag-audio, diag-lcd) with French/English PASS/FAIL verdicts, bounded ready-flag timeouts, pop-free amplifier sequencing, and automated host source guards for register access safety.
+
 - Added portable driver helpers (ol_tone, ol_amp_seq, ol_ili9341_seq) in firmware/app/hw/ with host unit tests for sine tone generation, amplifier pop-free sequencing, and ILI9341 display initialization and windowing.
 
 - Added a portable app manager with one shared arena for audiobooks and settings, continuous playback across app switches, immediate saves on explicit events and periodic saves limited to one per 30 seconds (ADR 0005).

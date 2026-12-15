@@ -23,6 +23,7 @@ typedef enum {
     OL_ERR_NOT_FOUND = -4, /* fichier ou entrée absent */
     OL_ERR_FULL = -5,      /* capacité statique dépassée */
     OL_ERR_STATE = -6,     /* opération invalide dans l'état courant */
+    OL_ERR_TIMEOUT = -7,   /* délai d'attente dépassé */
 } ol_status_t;
 
 /* Limites statiques (ajustables ; impactent directement la RAM). */
