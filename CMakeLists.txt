@@ -80,6 +80,12 @@ add_executable(openlunii_sim simulator/sim_main.c)
 target_link_libraries(openlunii_sim PRIVATE openlunii_host_ports)
 target_compile_options(openlunii_sim PRIVATE ${OL_WARNINGS})
 
+# Audiobookshelf integration driver (real client code over a POSIX TCP transport);
+# exercised by `make test-abs` against a Docker server, not by `make test`.
+add_executable(openlunii_abs_it simulator/abs_it_main.c simulator/ports/posix_net.c)
+target_link_libraries(openlunii_abs_it PRIVATE openlunii_host_ports)
+target_compile_options(openlunii_abs_it PRIVATE ${OL_WARNINGS})
+
 add_executable(openlunii_render simulator/render_main.c)
 target_link_libraries(openlunii_render PRIVATE openlunii_host_ports)
 target_compile_options(openlunii_render PRIVATE ${OL_WARNINGS})

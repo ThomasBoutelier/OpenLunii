@@ -29,7 +29,8 @@ typedef enum {
     OL_ERR_BUSY = -10,       /* ressource ou carte occupée */
     OL_ERR_OVERRUN = -11,    /* dépassement de capacité de tampon / FIFO */
     OL_ERR_UNDERRUN = -12,   /* sous-régime de tampon / FIFO */
-    OL_ERR_UNSUPPORTED = -13 /* fonctionnalité non supportée */
+    OL_ERR_UNSUPPORTED = -13, /* fonctionnalité non supportée */
+    OL_ERR_AUTH = -14        /* authentification échouée / identifiants expirés ou invalides */
 } ol_status_t;
 
 /* Limites statiques (ajustables ; impactent directement la RAM). */
