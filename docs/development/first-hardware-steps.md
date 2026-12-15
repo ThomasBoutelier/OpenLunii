@@ -105,10 +105,11 @@ ls /dev/tty.usbserial* /dev/tty.SLAB* 2>/dev/null
 screen /dev/tty.usbserial-XXXX 115200       # quitter : Ctrl-A puis K
 ```
 
-Allumer la Lunii : le bootloader devrait afficher ses messages
-(`[BOOTLOADER]...` en V3). Si rien n'apparaît : inverser TX/RX, essayer 9600,
-57600, 230400, 921600. **Noter le débit qui fonctionne** (aujourd'hui HYP :
-115200). Copier le journal dans `backups/<appareil>/console-boot.log`.
+Allumer la Lunii : le bootloader V2 affiche notamment « Lunii bootloader »,
+« check for firmware update… » puis « Start Lunii firmware… » (chaînes lues
+dans le bootloader, DOC-D). Débit attendu **115200 8N1** (DOC-D). Si rien
+n'apparaît : inverser TX/RX, vérifier GND, puis seulement essayer d'autres
+débits. Copier le journal dans `backups/<appareil>/console-boot.log`.
 
 ## 6. Sauvegarde complète par SWD (lecture seule)
 

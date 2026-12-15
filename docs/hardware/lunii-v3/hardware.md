@@ -58,3 +58,19 @@ d'appareil (comment les lire sous RDP 1 ? R2 les a obtenues, méthode à
 | 0x0800BE98 | 0x02 | Niveau max de rétroéclairage |
 
 Ces données sont **uniques par appareil** et irrécupérables si effacées.
+
+## Compléments issus de la décompilation (DOC-D, firmware 3.1.2 et bootloader 3.0)
+
+| Élément | V3 | Différence avec V2 |
+|---|---|---|
+| Horloges | HSE 25 MHz, SYSCLK 96 MHz (mêmes réglages PLL) | aucune |
+| NFC | **I2C1** : PB8 = SCL, PB7 = SDA ; interruption PC6 | V2 : I2C3 PA8/PC9, interruption PC8 |
+| ESP32 | **SDMMC1** : PC8..PC11 = D0..D3, PC12 = CK, PD2 = CMD (AF12) ; UART8 PE0/PE1 = console ESP à 115200 | absent |
+| Ampli | PD3 : 1 = MAX9792 (commande PB0/PB1), 0 = PAM8019 (PB0, PC4, PC5 comme en V2) | variantes |
+| Chargeur | PD4 : 1 = BQ25170, 0 = MCP73833 | variantes |
+| Jack | mesure analogique : ADC2_IN7 (PA7) présence, ADC2_IN6 (PA6) retrait | V2 : PA7 numérique |
+| Volume | ADC1_IN3 (PA3), échelle inversée 0..255, minimum 10 | V2 : usage de PA3 non établi |
+| USB | PB13 actif haut (le bootloader teste encore PA10) | V2 : PA10 actif bas |
+| Révision | PD0/PD1, et ADC3_IN12 (PC2) sur certaines variantes | V2 : PD0..PD3 |
+| QSPI | le bootloader déclare FSIZE = 0x15 (4 Mo) alors que la puce fait 2 Mo ; lecture mappée en 1-1-4 (0x6B) | V2 : FSIZE 0x12, 1-4-4 (0xEB) |
+| Démarrage | vérification `FW_checkHash` + signature, secours à l'offset 0x100000 | V2 : CRC-32 |
