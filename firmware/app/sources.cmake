@@ -1,0 +1,16 @@
+# Sources de la logique applicative, partagées entre build hôte et cible.
+set(OL_APP_DIR ${CMAKE_CURRENT_LIST_DIR})
+set(OL_APP_SOURCES
+  ${OL_APP_DIR}/core/ol_common.c
+  ${OL_APP_DIR}/core/ol_crc32.c
+  ${OL_APP_DIR}/input/ol_input.c
+  ${OL_APP_DIR}/library/ol_book.c
+  ${OL_APP_DIR}/library/ol_metadata.c
+  ${OL_APP_DIR}/library/ol_library.c
+  ${OL_APP_DIR}/progress/ol_progress.c
+  ${OL_APP_DIR}/player/ol_player.c
+  ${OL_APP_DIR}/ui/ol_ui.c
+  ${OL_APP_DIR}/audio/ol_pcm.c
+  ${OL_APP_DIR}/audio/ol_mp3.c
+  ${OL_APP_DIR}/ol_app.c
+)
