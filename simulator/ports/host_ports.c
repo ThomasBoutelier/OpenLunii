@@ -56,10 +56,11 @@ static int fs_list_dir(void *ctx, const char *path, ol_fs_dir_cb cb, void *user)
     struct dirent *e;
     while ((e = readdir(d)) != NULL) {
         if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
-        char child[1200];
+        char child[sizeof full + 1 + sizeof e->d_name];
         struct stat st;
-        snprintf(child, sizeof child, "%s/%s", full, e->d_name);
-        bool is_dir = (stat(child, &st) == 0) && S_ISDIR(st.st_mode);
+        int n = snprintf(child, sizeof child, "%s/%s", full, e->d_name);
+        bool is_dir = n > 0 && (size_t)n < sizeof child && stat(child, &st) == 0 &&
+                      S_ISDIR(st.st_mode);
         if (!cb(user, e->d_name, is_dir)) break;
     }
     closedir(d);
