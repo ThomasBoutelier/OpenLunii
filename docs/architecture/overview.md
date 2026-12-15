@@ -1,0 +1,63 @@
+# Architecture logicielle
+
+## Couches
+
+```
+┌───────────────────────────────────────────────────────────────┐
+│ firmware/app/  — logique applicative, C11, AUCUNE dépendance   │
+│   ol_app (composition, politique de sauvegarde)                │
+│   ui/ (navigation)  player/ (machine à états, minuterie)       │
+│   library/ (metadata.json, inventaire)  progress/ (A/B + CRC)  │
+│   input/ (anti-rebond, encodeur)  audio/ (minimp3, PCM→DAC)    │
+├──────────────────────────── ports ─────────────────────────────┤
+│ firmware/hal/  ol_fs.h ; ports déclarés dans les modules :     │
+│   ol_audio_port_t (player), ol_slot_store_t (progress)         │
+├──────────────────────────────┬────────────────────────────────┤
+│ Cible STM32                  │ Hôte (tests, simulateur)        │
+│ firmware/drivers/ (à venir : │ simulator/ports/host_ports.c    │
+│  SD/FatFs, DAC, écran SPI,   │  FS POSIX, stockage A/B mémoire │
+│  boutons, ADC, UART)         │  avec coupure simulée, audio    │
+│ firmware/bsp/stm32f7/        │  simulé                         │
+│  (registres CMSIS)           │                                 │
+│ firmware/boards/lunii-vX/    │                                 │
+│  (brochage, main)            │                                 │
+└──────────────────────────────┴────────────────────────────────┘
+esp32/ (phase 3-4) : réseau, Audiobookshelf ; dialogue avec le STM32
+via shared/protocol/ (à définir, docs/protocols/stm32-esp32.md).
+```
+
+Règles :
+- `firmware/app/` n'inclut **jamais** d'en-tête CMSIS/HAL/FatFs.
+- Aucune allocation dynamique ; tailles bornées par `core/ol_common.h`.
+- Toute différence entre générations vit dans `firmware/boards/` (brochage)
+  ou dans un pilote ; la logique applicative est commune.
+- Chaque port a une implémentation desktop pour les tests.
+
+## Flux principaux
+
+**Démarrage** : `ol_app_init` → chargement de la progression (emplacement
+A/B le plus récent valide) → inventaire de `/audiobooks` → présélection du
+dernier livre écouté (sans lecture automatique).
+
+**Entrées** : pilote boutons/molette → échantillons bruts → `ol_buttons_update`
+/ `ol_encoder_update` → `ol_event_t` → `ol_app_handle_event` → `ol_ui_handle`
+(écran + action) → exécution sur le lecteur.
+
+**Lecture** : `ol_player` pilote le port audio (ouvrir/démarrer/pause/
+position). Sur cible, le port audio enchaînera : FatFs → `ol_mp3` (minimp3)
+→ `ol_pcm_to_dac12` → DMA → DAC cadencé par TIM6 (comme le firmware
+d'origine).
+
+**Progression** : chaque changement notable du lecteur notifie `ol_app`,
+qui met à jour la table en RAM et écrit (immédiatement pour un événement,
+au plus toutes les 30 s pendant la lecture).
+
+## Choix d'exécution
+
+Boucle principale coopérative (« super-loop ») + interruptions/DMA pour
+l'audio, sans RTOS au départ (ADR 0003). La logique applicative est
+non bloquante et ne dépend pas d'un ordonnanceur, ce qui laisse la porte
+ouverte à FreeRTOS si le Wi-Fi (V3) le justifie.
+
+Voir aussi : [storage-format.md](storage-format.md),
+[ui-navigation.md](ui-navigation.md), [docs/decisions/](../decisions/).
