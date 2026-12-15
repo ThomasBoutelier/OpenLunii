@@ -8,6 +8,7 @@ présenter une hypothèse comme un fait.**
 | Statut | Signification |
 |---|---|
 | **DOC** | Confirmée par une source documentaire (datasheet, manuel ST, dépôt de rétro-ingénierie avec preuve : log, photo, symbole). Source citée. |
+| **DOC-D** | Lu dans la décompilation du firmware officiel (archives Ghidra de Lunii.RE / Lunii_v3.RE), programme et adresse cités : la configuration logicielle est certaine, son raccordement électrique reste à confirmer. |
 | **EXP** | Confirmée expérimentalement sur **notre** matériel (date, appareil, méthode). |
 | **HYP** | Hypothèse (déduction d'une autre génération, d'un nom de symbole, d'une photo floue…). |
 | **INC** | Inconnue. |

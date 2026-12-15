@@ -20,8 +20,7 @@ v2.16) : voir docs/reverse-engineering/v2-bootloader.md.
   - fa.bin : refusé si sa taille ≠ ptr + 4 exactement (le fichier est
     l'image tronquée juste après le CRC), ou si le CRC est faux. Le
     bootloader SUPPRIME fa.bin après la tentative, même en cas de refus.
-  - Taille maximale de fa.bin (FW_MAX_SIZE) : constante non résolue ; on
-    applique ptr + 4 ≤ 0x40000 (moitié principale de la QSPI).
+  - Taille de fa.bin ≤ 0x40000 (rejet si strictement supérieure, B:0800608e).
 
 Statut : modèle DOC (décompilation) + EXP hors ligne (2 images officielles).
 L'acceptation d'un fa.bin par un vrai bootloader n'a PAS encore été
@@ -49,7 +48,7 @@ CRC_PTR_OFFSET = 0x400
 PTR_MASK = 0x00FFFFFF
 PTR_MIN = 0x1000          # ptr - 0x1000 ≤ 0x3EFFC (non signé)
 PTR_MAX = 0x3FFFC
-MAX_FA_BIN_SIZE = 0x40000  # HYP prudente (FW_MAX_SIZE non résolu)
+MAX_FA_BIN_SIZE = 0x40000  # rejet si strictement supérieure (B:0800608e)
 
 
 # --- Modèles de CRC ----------------------------------------------------------
