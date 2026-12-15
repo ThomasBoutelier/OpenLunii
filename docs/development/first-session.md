@@ -14,6 +14,9 @@ Règles valables pour toute la séance :
 - Un firmware chargé en RAM disparaît à la coupure d'alimentation : éteindre
   puis rallumer la Lunii la remet **toujours** dans son état d'origine.
 
+> **Lunii V3 (appareil `v3-a`)** : suivre la [variante V3](#variante-v3-appareil-v3-a-adr-0013)
+> en fin de document. Elle remplace les étapes 3 à 7.
+
 Matériel : STLINK-V3MINIE (+ câble STDC14), multimètre, fils fins, tournevis
 adapté, bracelet antistatique conseillé. Voir
 [first-hardware-steps.md](first-hardware-steps.md) pour l'ouverture et le
@@ -137,3 +140,26 @@ la Lunii. Les messages attendus sont détaillés dans
 | Arrêt | — |
 | Diagnostics | si la Lunii ne redémarre pas normalement : recharger la batterie, débrancher/rebrancher la batterie ; aucune écriture n'ayant eu lieu, le firmware d'origine est intact |
 | À conserver | rapport, journaux, photos ; mettre à jour ROADMAP (validation : date, appareil, journal) et `hardware.md` (faits EXP) |
+
+---
+
+## Variante V3 (appareil `v3-a`, ADR 0013)
+
+La V3 est protégée en lecture (RDP 1) : **pas de sauvegarde possible**, et
+la flash interne contient les clés propres à l'appareil. Les outils
+n'acceptent la V3 que si on le demande explicitement (`TARGET=v3`) et
+uniquement pour exécuter en RAM. **Ne jamais** tenter de lever la
+protection, quel que soit le message d'un outil ou d'un tutoriel.
+
+| Étape | Commande | Attendu | Arrêt / diagnostic | À conserver |
+|---|---|---|---|---|
+| V3-3 Câblage | en-tête **SWDIO / GND / SWCLK / 3V3 du verso** (repéré par continuité : SWDIO = broche 105, SWCLK = 109). T_VCC → **3V3** de cet en-tête, **jamais VBAT**. NRST non câblé | sonde vue par l'ordinateur | échauffement, odeur | photo du câblage |
+| V3-4 Console | console UART4 **pas encore localisée** : tester PA0/PA1 (3ᵉ et 2ᵉ broches depuis le coin, voir photos annotées) contre les trous qui ne sont reliés ni à GND ni à 3V3 ; puis `make bench-console NAME=v3-a` | « [BOOTLOADER]Bootloader v3.0 … Start Lunii firmware… » (DOC, R2) | pas de console : passer quand même à V3-5, la preuve du jalon 1 viendra de l'écran (V3-6) | journal console : il confirme la V3 |
+| V3-5 Identification | Lunii allumée : `make bench-identify NAME=v3-a TARGET=v3` | `DEV_ID 0x452`, `RDP 0xbb` (niveau 1, toute valeur sauf 0xaa et 0xcc), verdict « Lunii V3 probable … RAM seulement » ; taille de flash éventuellement illisible | RDP 0xaa : ce n'est pas une V3, **s'arrêter** ; RDP 0xcc ou REFUS : s'arrêter | `…-identity.json` (pas d'identifiant d'appareil dedans) |
+| V3-6 Jalon 1 | `make bench-run NAME=v3-a TARGET=v3 FW=diag-lcd`, taper `v3:v3-a` à la demande | barres de couleur, damier, texte « OpenLunii » à l'écran (preuve visible même sans console) | écran inchangé : noter la sortie de l'outil (le `reset halt` sous RDP 1 est une inconnue de l'ADR 0013) ; éteindre/rallumer | **photo de l'écran**, journaux |
+| V3-7 Bring-up | `make bench-run NAME=v3-a TARGET=v3 FW=bringup` (avec console) | bannière, entrées ; relever **PD3** (1 = ampli MAX9792, 0 = PAM8019) | arrêt après la bannière : lecture de l'UID/taille sous RDP 1 (à signaler) | console |
+| V3-8+ | `diag-input`, `diag-sd`, `diag-mp3` comme aux étapes 8–12, avec `TARGET=v3` ; `diag-audio` **seulement si PD3 = 0** (PAM8019) | comme en V2 | PD3 = 1 : ne pas lancer `diag-audio` (pilote MAX9792 à écrire) | consoles, photos |
+
+Fin de séance identique ; vérifier que la Lunii redémarre normalement et lit
+ses histoires (rien n'a été écrit).
+
