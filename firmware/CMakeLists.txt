@@ -68,3 +68,31 @@ ol_firmware(lunii-v2-bringup-qspi stm32f730_qspi_v2.ld "0x90000000-0x90040000")
 add_custom_target(app-size ALL
   COMMAND ${CMAKE_SIZE} -t $<TARGET_FILE:openlunii_app_target>
   DEPENDS openlunii_app_target VERBATIM)
+
+# Measure all portable modules, including APIs that the stub main never calls.
+set(OL_SIZECHECK lunii-v2-app-sizecheck)
+set(OL_LAYOUT ${CMAKE_CURRENT_SOURCE_DIR}/linker/stm32f730_qspi_v2_app.ld)
+set(OL_BUDGET ${CMAKE_CURRENT_SOURCE_DIR}/budget/lunii-v2.json)
+add_executable(${OL_SIZECHECK} boards/lunii-v2/sizecheck_main.c)
+set_target_properties(${OL_SIZECHECK} PROPERTIES SUFFIX ".elf" LINK_DEPENDS
+  "${OL_LAYOUT};${OL_BUDGET};${OL_ROOT}/scripts/check_memory_budget.py;${OL_ROOT}/scripts/stack_report.py")
+target_link_libraries(${OL_SIZECHECK} PRIVATE ol_bsp_stm32f7
+  -Wl,--whole-archive openlunii_app_target -Wl,--no-whole-archive)
+target_compile_options(${OL_SIZECHECK} PRIVATE ${OL_WARNINGS})
+foreach(target openlunii_app_target ol_bsp_stm32f7 ${OL_SIZECHECK})
+  target_compile_options(${target} PRIVATE $<$<COMPILE_LANGUAGE:C>:-fstack-usage>)
+  if(CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL 12)
+    target_compile_options(${target} PRIVATE $<$<COMPILE_LANGUAGE:C>:-fcallgraph-info=su>)
+  endif()
+endforeach()
+target_link_options(${OL_SIZECHECK} PRIVATE -T${OL_LAYOUT} -Wl,-Map=${OL_SIZECHECK}.map)
+add_custom_command(TARGET ${OL_SIZECHECK} POST_BUILD
+  COMMAND ${Python3_EXECUTABLE} -I ${OL_ROOT}/scripts/check_elf_regions.py
+          --readelf ${CMAKE_READELF} $<TARGET_FILE:${OL_SIZECHECK}> 0x90000000-0x90040000
+  COMMAND ${Python3_EXECUTABLE} -I ${OL_ROOT}/scripts/check_memory_budget.py
+          --readelf ${CMAKE_READELF} $<TARGET_FILE:${OL_SIZECHECK}> ${OL_SIZECHECK}.map ${OL_BUDGET}
+  COMMAND ${Python3_EXECUTABLE} -I ${OL_ROOT}/scripts/stack_report.py
+          --budget ${OL_BUDGET} --output ${OL_SIZECHECK}-stack.txt
+          CMakeFiles/openlunii_app_target.dir CMakeFiles/ol_bsp_stm32f7.dir CMakeFiles/${OL_SIZECHECK}.dir
+  BYPRODUCTS ${OL_SIZECHECK}.map ${OL_SIZECHECK}-stack.txt
+  VERBATIM)
