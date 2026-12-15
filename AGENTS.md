@@ -1,110 +1,121 @@
-# AGENTS.md — mémoire du projet OpenLunii
+# AGENTS.md — OpenLunii project memory
 
-Lire ce fichier en entier avant toute intervention (humaine ou IA).
+Read this file entirely before any change (human or AI).
 
-## Contexte
+## Vision
 
-Firmware alternatif libre pour les Lunii « Ma Fabrique à Histoires » :
-lecteur de livres audio autonome pour enfants. Cible initiale **V2**
-(STM32F730, SWD ouvert, firmware vérifié par CRC), cible principale à terme
-**V3** (même MCU + ESP32-MINI-1, mais RDP 1 et signature ECDSA). V1 :
-matériel différent (MCU Sonix probable), phase 5.
+**OpenLunii — The open-source audio platform for kids.** A free,
+community-driven, modular firmware for Lunii "Ma Fabrique à Histoires"
+storytellers (Rockbox-like): reuse the existing hardware entirely,
+offline-first, simple for children, parental control of content, privacy
+(no mandatory telemetry), community extensibility, and eventually
+installation/restoration accessible to non-experts.
 
-Le mainteneur est ingénieur systèmes/DevOps, novice en embarqué : toute
-manipulation matérielle doit être décrite pas à pas
-(docs/development/first-hardware-steps.md).
+The audiobook player is **one application** of the platform (ADR 0010).
+Planned apps: audiobooks, podcasts, music, white noise/relaxation,
+settings; later interactive stories, quizzes, games, alarms, Home
+Assistant/MQTT… None of them may delay the hardware milestones.
 
-## Objectifs
+OpenLunii is independent and **not affiliated with Lunii**.
 
-MVP : lecture MP3 depuis la SD, bibliothèque, chapitres, pause, ±30 s,
-reprise exacte après coupure, minuterie, volume, batterie, hors ligne.
-Ensuite (V3) : Wi-Fi, Audiobookshelf (catalogue, téléchargement, progression
-bidirectionnelle, profils), offline-first, OTA avec récupération.
-Hors périmètre : histoires interactives Lunii, leur chiffrement, le cloud
-Lunii, le streaming.
+## Milestones (strict order)
 
-## Règles de sécurité (impératives)
+1. Run our own firmware **in RAM** on a real Lunii V2 (no flash write).
+2. Play an MP3 from the V2 SD card.
+3. Installable and restorable firmware **without disassembly**, if
+   technically possible (ADR 0008, 0012).
 
-1. **Ne jamais déclencher automatiquement** une opération de flash,
-   d'effacement, de modification des option bytes, de changement de niveau
-   RDP ou de « mass erase ». Pas de `st-flash write`, pas de `flash write_image`,
-   pas de `stm32f2x unlock`, pas de « connect under reset + erase ».
-2. Passer de RDP 1 à 0 **efface la flash interne** (bootloader + données
-   uniques de l'appareil). Interdit sans sauvegarde vérifiée et accord écrit.
-3. Toute opération potentiellement irréversible exige une **validation
-   humaine explicite**, au cas par cas.
-4. Privilégier les opérations non destructives : lecture, exécution en RAM.
-5. Un `fa.bin` officiel **n'est pas** une sauvegarde intégrale.
-6. Ne jamais présenter une hypothèse comme un fait. Statuts : DOC / EXP /
-   HYP / INC (docs/hardware/README.md).
-7. Ne jamais annoncer qu'un pilote « fonctionne » s'il n'a été que compilé
-   ou testé en simulation.
-8. Ne pas publier le dépôt ni envoyer de données d'appareil à un service
-   externe sans autorisation.
-9. Dumps, sauvegardes, numéros de série, clés et secrets : jamais dans Git
-   (`backups/`, `references/` ignorés).
+Targets: V2 first (STM32F730, SWD open, CRC-checked firmware); V3 later
+(same MCU + ESP32-MINI-1, RDP 1, ECDSA-signed); V1 (likely Sonix MCU) last.
 
-## Architecture (résumé ; détails : docs/architecture/overview.md)
+The maintainer is a systems/DevOps engineer, new to embedded: every
+physical manipulation must be described step by step
+(docs/development/first-hardware-steps.md, bench-checklist.md).
 
-- `firmware/app/` : C11 portable, aucune dépendance matérielle, aucune
-  allocation dynamique. Compile pour l'hôte et pour Cortex-M7.
-- Ports (interfaces) : `ol_fs_port_t`, `ol_audio_port_t`, `ol_slot_store_t` ;
-  implémentations desktop dans `simulator/ports/`.
-- `firmware/bsp/stm32f7/` : registres CMSIS, pas de HAL pour l'instant.
-- `firmware/boards/<carte>/` : tout ce qui diffère entre générations.
-- Super-loop + IRQ/DMA, pas de RTOS (ADR 0003).
-- Progression : A/B + séquence + CRC, écriture sur événement ou ≤ 1/30 s
-  (ADR 0005).
-- Audio : minimp3, MP3 mono CBR, DAC 12 bits + TIM6 (ADR 0004).
+## Safety rules (mandatory)
+
+1. **Never trigger automatically** any flash write, erase, option-byte
+   change, RDP level change or mass erase. No `st-flash write`, no
+   `flash write_image`, no `stm32f2x unlock`, no "connect under reset + erase".
+   OpenOCD config keeps `gdb_flash_program disable`; tests enforce a
+   command blacklist (tools/bench/test_bench_safety.py) — never weaken them.
+2. RDP 1 → 0 **erases the internal flash** (bootloader + unique device
+   data). Forbidden without verified backup and written consent.
+3. Any potentially irreversible operation requires **explicit human
+   validation**, case by case.
+4. Prefer non-destructive operations: reads, execution in RAM.
+5. An official `fa.bin` is **not** a full backup.
+6. Never present a hypothesis as a fact. Statuses: DOC / DOC-D / EXP / HYP /
+   INC (docs/hardware/README.md).
+7. Never claim a driver "works" if it was only compiled or simulated.
+8. Do not publish the repository or send device data to external
+   services without authorisation. Publication requires the maintainer's
+   explicit go after the history audit (docs/development/publication.md).
+9. Dumps, backups, serial numbers, keys, secrets, Lunii firmware or
+   decompiled code: never in Git (`backups/`, `references/` ignored).
+
+## Architecture (details: docs/architecture/overview.md, ADR 0010)
+
+- `firmware/app/`: portable C11, no hardware dependency, **no dynamic
+  allocation**; builds for host and Cortex-M7.
+  - `sys/`: system core, app manager (static app table, one shared app arena).
+  - `apps/<name>/`: applications (lifecycle: init, activate, event,
+    update, render, suspend, close).
+  - services: `audio/` (Audio Engine), `player/` (Media Engine), `gfx/`
+    (Graphics, band rendering, ADR 0007), `input/`, `progress/`
+    (Persistence), `net/` (Networking, ADR 0009), `library/`.
+- Ports (`firmware/hal/`, `ol_*_port_t`); desktop implementations in
+  `simulator/ports/`; STM32 drivers in `firmware/bsp`, `firmware/drivers`,
+  `firmware/boards/<board>/`.
+- Super-loop + IRQ/DMA, no RTOS (ADR 0003). Persistence A/B + sequence +
+  CRC (ADR 0005). MP3 via minimp3 (ADR 0004). Media model ADR 0011.
+- The simulator must use the same app API as the firmware: no
+  re-implementation of business logic.
 
 ## Conventions
 
-- Langue : documentation et commentaires en **français** ; identifiants en
-  anglais, préfixe `ol_` (C), `OL_` (macros).
-- Codes de retour `ol_status_t` (0 = OK, négatif = erreur).
-- Warnings stricts + `-Werror` (hôte et cible) ; tests hôte sous ASan/UBSan.
-- Tout nouveau module de `firmware/app/` vient avec ses tests
-  (`tests/unit/test_<module>.c`, mini-framework `ol_test.h`).
-- Commits atomiques, messages en français à l'impératif, préfixés par la
-  zone (`app:`, `firmware:`, `docs:`, `tools:`, `build:`).
-- Chaque fait matériel cite sa source (dépôt, commit, fichier) et son statut.
-- Décisions structurantes : un ADR dans `docs/decisions/`.
-- Mettre à jour ROADMAP.md (avancement réel) et CHANGELOG.md.
+- **Language:** English for code, comments, identifiers and technical
+  documentation. `README.fr.md` and user-facing guides may be in French.
+  UI strings are user-facing (French first, i18n later). Older French
+  comments are being translated; do not mix languages inside a new file.
+- License **GPL-3.0-only**; every source file starts with
+  `SPDX-License-Identifier: GPL-3.0-only` (third-party files keep theirs).
+- Prefixes `ol_` (C), `OL_` (macros); return codes `ol_status_t`
+  (0 = OK, negative = error).
+- Strict warnings + `-Werror` (host and target); host tests under
+  ASan/UBSan. Every new module in `firmware/app/` comes with tests
+  (`tests/unit/test_<module>.c`, `ol_test.h`).
+- Atomic commits, imperative messages prefixed by area (`app:`,
+  `firmware:`, `docs:`, `tools:`, `build:`).
+- Every hardware fact cites its source and status. Structural decisions
+  get an ADR in `docs/decisions/`. Keep ROADMAP.md and CHANGELOG.md current.
+- RAM/flash budgets are checked at build time (docs/architecture/memory-budget.md).
 
-## Commandes utiles
+## Useful commands
 
 ```sh
-make toolchain                 # ARM GNU 14.3.rel1 dans .toolchain/
-make test                      # ctest : 7 suites unitaires + intégration + outils Python
-make firmware                  # build/firmware/lunii-v2-bringup-{ram,qspi}.elf
-make sim [SD=chemin]           # simulateur terminal
-make run-ram                   # SWD : charge le bring-up V2 EN RAM (aucune écriture flash)
-make backup NAME=v2-a          # SWD : sauvegarde en lecture seule
-tools/audiobook-converter/ol_convert.py livre.m4b --sd <racine>
-tools/firmware-flash/lunii_fw_v2.py analyze <fa.bin officiel>   # teste les hypothèses CRC
-scripts/fetch-third-party.sh   # met à jour les dépendances épinglées
+make toolchain            # ARM GNU 14.3.rel1 in .toolchain/
+make test                 # all CTest suites (C under ASan/UBSan, Python tools)
+make firmware             # build/firmware/*.elf (+ size and region checks)
+make sim [SD=path]        # terminal simulator
+make sim-gui [SD=path]    # SDL2 simulator (real MP3 playback)
+make run-ram              # SWD: identify, then load the V2 bring-up IN RAM (no flash write)
+make backup NAME=v2-a     # SWD: read-only backup with integrity checks
+tools/firmware-flash/lunii_fw_v2.py verify <image>   # bootloader CRC model
+scripts/fetch-third-party.sh   # update pinned dependencies
 ```
 
-## Contraintes matérielles clés (V2)
+## Key hardware facts (V2, see docs/hardware/lunii-v2/hardware.md)
 
-- STM32F730Z8T6 : 64 Ko flash interne (occupée par le bootloader Lunii — ne
-  pas toucher), 256 Ko RAM, QSPI 512 Ko à 0x90000000 (firmware principal
-  256 Ko + secours 256 Ko).
-- Écran 320×240 (bus SPI4 probable, contrôleur inconnu), audio par DAC
-  interne → PAM8019, SD en SDMMC2, NFC ST25DV en I2C.
-- Horloge : rester sur HSI 16 MHz tant que la fréquence du quartz HSE est
-  inconnue.
-- Console : UART4 PA0/PA1 (DOC en V3, HYP en V2).
+- STM32F730Z8T6: 64 KiB internal flash (Lunii bootloader — never touch),
+  256 KiB RAM, QSPI 512 KiB at 0x90000000 (main 256 KiB + backup 256 KiB).
+- HSE 25 MHz, official SYSCLK 96 MHz (bring-up stays on HSI 16 MHz).
+- Screen 320×240 ILI9341-class on SPI4; audio DAC ch1 (PA4) + DMA1 S5 +
+  TIM6, amp PC4 (enable) / PC5 (mute); SD on SDMMC2 4-bit; console UART4
+  PA0/PA1 115200; 10-position absolute wheel PD10..PD13.
+- Bootloader: CRC-32 (zlib) over [0, ptr), ptr = word at 0x400 & 0xFFFFFF;
+  installs /fa.bin (size = ptr + 4, ≤ 256 KiB) — docs/reverse-engineering/v2-bootloader.md.
 
-## Décisions importantes
+## Decisions
 
-Voir docs/decisions/README.md. Ouverte : licence du projet (ADR 0006).
-
-## Documentation détaillée
-
-- docs/hardware/ : composants, GPIO, mémoire, par génération
-- docs/development/ : toolchain, méthodes de démarrage, sauvegarde,
-  premières manipulations
-- docs/reverse-engineering/references.md : sources, commits, licences
-- docs/protocols/ : STM32 ↔ ESP32
-- docs/troubleshooting/ : problèmes rencontrés
+docs/decisions/README.md (ADR 0001–0012).
