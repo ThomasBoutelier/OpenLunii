@@ -1,0 +1,17 @@
+{
+  "format": "openlunii-book",
+  "version": 1,
+  "id": "petit-prince",
+  "title": "Le Petit Prince",
+  "author": "Antoine de Saint-Exupéry",
+  "narrator": "Narrateur d'exemple",
+  "duration_ms": 999,
+  "cover": "cover.bmp",
+  "audiobookshelf_id": null,
+  "unknown_future_field": {"nested": [1, 2, {"x": "y"}]},
+  "chapters": [
+    {"title": "Chapitre 1 — L'éléphant", "file": "001.mp3", "duration_ms": 60000},
+    {"title": "Chapitre 2", "file": "002.mp3", "duration_ms": 90000, "extra": true},
+    {"title": "Épilogue 🌹", "file": "003.mp3", "duration_ms": 30000}
+  ]
+}
