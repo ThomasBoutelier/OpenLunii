@@ -27,6 +27,24 @@ static int fs_read_file(void *ctx, const char *path, void *buf, size_t cap, size
     return extra == EOF ? OL_OK : OL_ERR_FULL;
 }
 
+static int ol_host_read_at(void *ctx, const char *path, uint32_t offset, void *buf, size_t len,
+                           size_t *out_len)
+{
+    host_fs_t *fs = ctx;
+    char full[1024];
+    *out_len = 0;
+    join(full, sizeof full, fs->root, path);
+    FILE *f = fopen(full, "rb");
+    if (f == NULL) return errno == ENOENT ? OL_ERR_NOT_FOUND : OL_ERR_IO;
+    int r = OL_ERR_IO;
+    if (fseeko(f, (off_t)offset, SEEK_SET) == 0) {
+        *out_len = fread(buf, 1, len, f);
+        if (!ferror(f)) r = OL_OK;
+    }
+    fclose(f);
+    return r;
+}
+
 static int fs_list_dir(void *ctx, const char *path, ol_fs_dir_cb cb, void *user)
 {
     host_fs_t *fs = (host_fs_t *)ctx;
@@ -50,7 +68,7 @@ static int fs_list_dir(void *ctx, const char *path, ol_fs_dir_cb cb, void *user)
 ol_fs_port_t host_fs_port(host_fs_t *fs, const char *root)
 {
     snprintf(fs->root, sizeof fs->root, "%s", root);
-    ol_fs_port_t p = {fs, fs_read_file, fs_list_dir};
+    ol_fs_port_t p = {fs, fs_read_file, fs_list_dir, ol_host_read_at};
     return p;
 }
 

@@ -11,3 +11,4 @@ modifié : on le remplace par un nouvel ADR qui le rend obsolète.
 | [0004](0004-decodeur-mp3.md) | Décodeur minimp3, MP3 mono CBR | Accepté |
 | [0005](0005-persistance-progression.md) | Progression : double emplacement A/B + séquence + CRC | Accepté |
 | [0006](0006-references-et-licences.md) | Usage des références sans licence ; licence du projet | Proposé (licence à choisir) |
+| [0007](0007-rendu-par-bandes.md) | Rendre l’interface par bandes horizontales | Accepté |

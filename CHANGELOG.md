@@ -4,6 +4,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+### Ajouté — rendu graphique et simulation
+
+- Lecture partielle par le port FS et rendu par bandes RGB565 des quatre
+  écrans avec couvertures BMP, vignette et police latine accentuée.
+- Simulateur SDL2 avec lecture MP3, réglage de volume, batterie faible,
+  coupure simulée, extinction propre et export PPM.
+- Carte sonore de démonstration générée par FFmpeg, outil de rendu PPM
+  autonome et tests du rendu et de l’audio sur ordinateur.
+
 ### Ajouté — 2026-12-15 (itération 1)
 - Structure du dépôt, Makefile, CMake hôte et cible, CI (inactive).
 - Toolchain ARM GNU 14.3.rel1 locale (`make toolchain`), dépendances

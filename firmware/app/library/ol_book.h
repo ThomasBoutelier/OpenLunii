@@ -38,6 +38,7 @@ typedef struct {
     char id[OL_BOOK_ID_MAX + 1];
     char title[OL_TITLE_MAX];
     char author[OL_AUTHOR_MAX];
+    char cover[OL_FILE_NAME_MAX];
     uint32_t duration_ms;
     uint16_t chapter_count;
 } ol_book_summary_t;

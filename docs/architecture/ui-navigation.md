@@ -8,7 +8,7 @@ Implémentée dans `firmware/app/ui/ol_ui.c`, testée dans `tests/unit/test_ui.c
 |---|---|
 | **Bibliothèque** | carrousel : **une couverture plein écran** par livre, titre en surimpression, indicateur « en cours ». La fiche du livre *est* l'écran de bibliothèque : pas de liste de texte. |
 | **Lecteur** | couverture réduite, chapitre en cours, barre de progression, état, minuterie |
-| **Chapitres** | 3 lignes visibles (précédent / sélectionné / suivant), gros caractères |
+| **Chapitres** | 5 lignes visibles autour de la sélection, gros caractères |
 | **Réglages** | minuterie, pas de la molette |
 
 ## Commandes

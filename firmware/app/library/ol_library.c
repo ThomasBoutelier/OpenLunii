@@ -57,6 +57,7 @@ static bool scan_cb(void *user, const char *name, bool is_dir)
     ol_strlcpy(sum->id, b->id, sizeof sum->id);
     ol_strlcpy(sum->title, b->title, sizeof sum->title);
     ol_strlcpy(sum->author, b->author, sizeof sum->author);
+    ol_strlcpy(sum->cover, b->cover, sizeof sum->cover);
     sum->duration_ms = b->duration_ms;
     sum->chapter_count = b->chapter_count;
     return true;

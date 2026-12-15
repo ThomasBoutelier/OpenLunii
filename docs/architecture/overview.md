@@ -61,3 +61,22 @@ ouverte à FreeRTOS si le Wi-Fi (V3) le justifie.
 
 Voir aussi : [storage-format.md](storage-format.md),
 [ui-navigation.md](ui-navigation.md), [docs/decisions/](../decisions/).
+
+## Rendu par bandes
+
+Les quatre écrans partagent une surface logique de 320 × 240 pixels RGB565.
+L'appelant prête à `ol_render_frame` un tampon de 320 × *h* pixels. Les
+coordonnées du texte, des rectangles et des couvertures sont absolues.
+Chaque primitive limite ses écritures aux lignes de la bande courante.
+Le lecteur échantillonne la position audio une fois par image pour que la
+barre et le temps affiché concordent.
+
+Le rappel `flush` reçoit les lignes de haut en bas et doit avoir consommé
+leurs pixels avant son retour. SDL copie chaque bande de 20 lignes dans
+sa texture. Cela représente 12 800 octets de tampon de rendu. Le lecteur
+BMP utilise en plus une ligne de 640 octets au maximum. Il vérifie le
+format et la longueur du fichier à l'ouverture, puis utilise `read_at`
+pour lire les lignes dans l'ordre d'affichage. La vignette prélève un
+pixel et une ligne sur deux. Une couverture absente ou invalide laisse
+place aux initiales du livre. Le transfert vers l'écran physique reste à
+implémenter.

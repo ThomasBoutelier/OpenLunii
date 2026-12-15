@@ -12,5 +12,8 @@ set(OL_APP_SOURCES
   ${OL_APP_DIR}/ui/ol_ui.c
   ${OL_APP_DIR}/audio/ol_pcm.c
   ${OL_APP_DIR}/audio/ol_mp3.c
+  ${OL_APP_DIR}/gfx/ol_gfx.c
+  ${OL_APP_DIR}/gfx/ol_bmp.c
+  ${OL_APP_DIR}/gfx/ol_render.c
   ${OL_APP_DIR}/ol_app.c
 )

@@ -45,7 +45,8 @@ Dernière mise à jour : 2026-12-15.
 - 🧪 Décodage MP3 en flux + saut CBR (minimp3)
 - 🧪 Outil d'import (MP3/M4B → format OpenLunii, couverture RGB565)
 - 🧪 Simulateur terminal
-- ⏳ Rendu graphique 320×240 (polices, couvertures)
+- 🧪 Rendu par bandes RGB565 des quatre écrans, polices UTF-8 et couvertures BMP
+- 🧪 Simulateur SDL2 avec lecture MP3, volume, événement batterie et coupure simulée
 - ⏳ Gestion de l'alimentation, batterie, volume
 - ⏳ Persistance des réglages
 
@@ -57,5 +58,4 @@ Dernière mise à jour : 2026-12-15.
 
 ## Phases 4–5
 
-⏳ Audiobookshelf, profils, offline-first, Bluetooth, OTA, simulateur
-graphique, V1.
+⏳ Audiobookshelf, profils, offline-first, Bluetooth, OTA, V1.

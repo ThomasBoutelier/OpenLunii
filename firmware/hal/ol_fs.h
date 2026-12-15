@@ -22,6 +22,9 @@ typedef struct ol_fs_port {
     int (*read_file)(void *ctx, const char *path, void *buf, size_t cap, size_t *out_len);
     /* Énumère les entrées d'un répertoire (hors "." et ".."). */
     int (*list_dir)(void *ctx, const char *path, ol_fs_dir_cb cb, void *user);
+    /* Lit à partir d'offset. Une lecture courte en fin de fichier réussit. */
+    int (*read_at)(void *ctx, const char *path, uint32_t offset, void *buf, size_t len,
+                   size_t *out_len);
 } ol_fs_port_t;
 
 #endif

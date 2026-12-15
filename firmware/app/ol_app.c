@@ -28,6 +28,7 @@ static void on_progress(void *user, const char *book_id, uint16_t chapter, uint3
 int ol_app_init(ol_app_t *app, const ol_app_ports_t *ports, uint32_t now_ms)
 {
     memset(app, 0, sizeof *app);
+    app->volume = 75;
     app->ports = *ports;
     app->now_ms = now_ms;
     app->last_commit_ms = now_ms;
@@ -60,6 +61,16 @@ ol_ui_context_t ol_app_ui_context(const ol_app_t *app)
         c.current_chapter = ol_player_chapter(&app->player);
     }
     return c;
+}
+
+const ol_book_summary_t *ol_app_selected_book(const ol_app_t *app)
+{
+    return app->ui.library_sel < app->library.count ? &app->library.books[app->ui.library_sel] : NULL;
+}
+
+void ol_app_volume_event(ol_app_t *app, int percent)
+{
+    app->volume = (uint8_t)(percent < 0 ? 0 : percent > 100 ? 100 : percent);
 }
 
 static void open_book(ol_app_t *app, int idx)
@@ -153,12 +164,16 @@ void ol_app_audio_event(ol_app_t *app, ol_audio_event_t evt, uint32_t now_ms)
 void ol_app_power_event(ol_app_t *app, ol_power_event_t evt, uint32_t now_ms)
 {
     app->now_ms = now_ms;
+    if (evt == OL_POWER_BATTERY_OK) {
+        app->low_battery = false;
+        return;
+    }
     if (app->player.state == OL_PLAYER_PLAYING) {
         ol_player_pause(&app->player);
     } else if (app->player.book != NULL) {
         ol_progress_set(&app->progress, app->book.id, ol_player_chapter(&app->player),
                         ol_player_position_ms(&app->player));
     }
-    (void)evt;
+    if (evt == OL_POWER_LOW_BATTERY) app->low_battery = true;
     commit(app);
 }

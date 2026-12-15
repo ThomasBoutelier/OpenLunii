@@ -13,6 +13,8 @@ help:
 	@echo "make test         compile et lance tous les tests hôte (C + Python)"
 	@echo "make firmware     compile les firmwares STM32 (bring-up V2)"
 	@echo "make sim SD=dir   lance le simulateur terminal sur une racine de carte SD"
+	@echo "make sim-gui SD=dir   lance le simulateur graphique SDL2"
+	@echo "make demo-sd      génère une carte de démonstration sonore avec FFmpeg"
 	@echo "make run-ram      charge le bring-up V2 EN RAM par SWD (aucune écriture flash)"
 	@echo "make backup NAME=nom  sauvegarde en lecture seule d'une Lunii V2 (SWD)"
 	@echo "make clean        supprime $(BUILD)/"
@@ -50,3 +52,10 @@ clean:
 
 distclean: clean
 	rm -rf .toolchain
+
+.PHONY: sim-gui demo-sd
+sim-gui: host
+	$(HOST_DIR)/openlunii_sim_gui "$(SD)"
+
+demo-sd:
+	python3 scripts/demo_sd.py "$(BUILD)/demo-sd"

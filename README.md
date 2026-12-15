@@ -30,6 +30,40 @@ tools/audiobook-converter/ol_convert.py mon-livre.m4b --sd /Volumes/SDCARD
 make sim SD=/Volumes/SDCARD
 ```
 
+## Simulateur graphique SDL2
+
+`make sim-gui` affiche la carte de fixtures. Pour écouter deux livres de
+démonstration, utiliser FFmpeg et SDL2 installés sur l’hôte.
+
+```sh
+make demo-sd
+make sim-gui SD=build/demo-sd
+```
+
+| Commande | Effet |
+|---|---|
+| ← / → | Tourner la molette |
+| Entrée / Espace / H ou Échap | OK / Pause / Maison |
+| + / − | Régler le volume |
+| B | Signaler une batterie faible et sauvegarder |
+| X / S | Simuler une coupure et redémarrer / sauvegarder et éteindre |
+| F | Basculer l’horloge de l’application entre ×1 et ×20 |
+| Q | Quitter |
+
+Les trois boutons et les deux côtés de la molette acceptent les clics.
+Maintenir un bouton 800 ms déclenche son appui long. L’accélération agit
+sur la minuterie et les échéances de sauvegarde. Le son et les appuis
+suivent le temps réel. La progression se trouve dans `system/progress.a`
+et `system/progress.b` sur la carte choisie.
+
+```sh
+build/host/openlunii_sim_gui build/demo-sd --mute --frames 2 --screenshot build/ecran.ppm
+build/host/openlunii_render build/demo-sd player build/lecteur.ppm
+```
+
+Le rendu PPM autonome accepte `library`, `player`, `chapters` et
+`settings`. Seul le simulateur graphique nécessite SDL2.
+
 ## Organisation
 
 | Répertoire | Contenu |
@@ -40,7 +74,7 @@ make sim SD=/Volumes/SDCARD
 | `firmware/boards/lunii-v2/` | brochage V2 et firmware de bring-up |
 | `firmware/linker/` | scripts d'édition de liens (RAM, QSPI) |
 | `firmware/third_party/` | CMSIS, jsmn, minimp3 (versions épinglées) |
-| `simulator/` | simulateur terminal et implémentations desktop des ports |
+| `simulator/` | simulateurs terminal et graphique SDL2, rendu PPM et implémentations desktop des ports |
 | `tools/` | import de livres audio, sauvegarde et images firmware |
 | `tests/` | tests unitaires, d'intégration, fixtures |
 | `docs/` | matériel, architecture, décisions (ADR), procédures |

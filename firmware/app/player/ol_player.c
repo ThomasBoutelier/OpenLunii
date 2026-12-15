@@ -115,8 +115,8 @@ int ol_player_play(ol_player_t *p)
 void ol_player_pause(ol_player_t *p)
 {
     if (p->state != OL_PLAYER_PLAYING) return;
-    p->paused_pos_ms = p->audio.position_ms(p->audio.ctx);
     p->audio.pause(p->audio.ctx);
+    p->paused_pos_ms = p->audio.position_ms(p->audio.ctx);
     p->state = OL_PLAYER_PAUSED;
     notify(p, OL_SAVE_PAUSE);
 }

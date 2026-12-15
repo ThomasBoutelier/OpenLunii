@@ -33,6 +33,7 @@ typedef struct {
 typedef enum {
     OL_POWER_LOW_BATTERY, /* sauvegarder et mettre en pause */
     OL_POWER_SHUTDOWN,    /* arrêt demandé : sauvegarder */
+    OL_POWER_BATTERY_OK,  /* niveau revenu à la normale */
 } ol_power_event_t;
 
 typedef struct {
@@ -48,6 +49,8 @@ typedef struct {
     uint32_t seek_step_ms;
     uint32_t now_ms;
     uint32_t last_commit_ms;
+    uint8_t volume; /* pourcentage */
+    bool low_battery;
     int last_error;
     uint32_t save_count; /* écritures effectives (statistique/tests) */
 } ol_app_t;
@@ -57,6 +60,9 @@ void ol_app_handle_event(ol_app_t *app, ol_event_t evt, uint32_t now_ms);
 void ol_app_tick(ol_app_t *app, uint32_t now_ms);
 void ol_app_audio_event(ol_app_t *app, ol_audio_event_t evt, uint32_t now_ms);
 void ol_app_power_event(ol_app_t *app, ol_power_event_t evt, uint32_t now_ms);
+
+void ol_app_volume_event(ol_app_t *app, int percent);
+const ol_book_summary_t *ol_app_selected_book(const ol_app_t *app);
 
 /* Contexte fourni à l'UI (exposé pour le rendu et les tests). */
 ol_ui_context_t ol_app_ui_context(const ol_app_t *app);
