@@ -131,3 +131,16 @@ ol_diag(audio boards/lunii-v2/diag/main_audio.c drivers/stm32f7/ol_audio_dac.c
         drivers/stm32f7/ol_amp.c drivers/stm32f7/ol_clock.c app/hw/ol_tone.c app/hw/ol_amp_seq.c)
 ol_diag(lcd boards/lunii-v2/diag/main_lcd.c drivers/stm32f7/ol_lcd_ili9341.c
         drivers/stm32f7/ol_clock.c app/hw/ol_ili9341_seq.c app/gfx/ol_gfx.c)
+
+# SD card (read-only FatFs) and MP3 playback diagnostics.
+set(OL_FATFS_SOURCES drivers/stm32f7/ol_sdmmc.c drivers/fatfs/diskio.c app/hw/ol_sd_proto.c
+    ${TP}/fatfs/ff.c ${TP}/fatfs/ffunicode.c)
+ol_diag(sd boards/lunii-v2/diag/main_sd.c drivers/stm32f7/ol_clock.c app/core/ol_crc32.c ${OL_FATFS_SOURCES})
+ol_diag(mp3 boards/lunii-v2/diag/main_mp3.c drivers/stm32f7/ol_clock.c drivers/stm32f7/ol_audio_dac.c
+        drivers/stm32f7/ol_amp.c app/hw/ol_amp_seq.c app/audio/ol_mp3.c ${OL_FATFS_SOURCES})
+foreach(d sd mp3)
+  target_include_directories(lunii-v2-diag-${d}-ram PRIVATE drivers/fatfs ${TP}/fatfs ${TP}/minimp3)
+endforeach()
+# Third-party code: keep upstream sources untouched, relax only the warnings they trigger.
+set_source_files_properties(${TP}/fatfs/ff.c ${TP}/fatfs/ffunicode.c TARGET_DIRECTORY
+    lunii-v2-diag-sd-ram lunii-v2-diag-mp3-ram PROPERTIES COMPILE_OPTIONS "-Wno-error")

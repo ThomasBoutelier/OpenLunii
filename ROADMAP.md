@@ -25,7 +25,9 @@ Dernière mise à jour : 2026-12-15 (fin de l'itération 2).
 
 ## Phase 1 — Bring-up matériel V2
 
-- 🧪 Independent RAM diagnostic firmwares (diag-input, diag-audio, diag-lcd) and STM32F7 drivers (ol_clock, ol_amp, ol_audio_dac, ol_lcd_ili9341) implemented and host-tested.
+- 🧪 Independent RAM diagnostic firmwares (diag-input, diag-audio, diag-lcd, diag-sd, diag-mp3) and STM32F7 drivers (ol_clock, ol_amp, ol_audio_dac, ol_lcd_ili9341, ol_sdmmc) implemented and host-tested.
+
+- 🧪 SDMMC2 read-only driver and FatFs integration with pure protocol helpers (ol_sd_proto) host-tested.
 
 - 🧪 Bench session capture and diagnostics tested on the host. First on-device session remains pending ([checklist](docs/development/bench-checklist.md)).
 
@@ -43,10 +45,10 @@ Dernière mise à jour : 2026-12-15 (fin de l'itération 2).
 - ⏳ Sauvegarde SWD de chaque appareil — **manipulation**
 - 🧪 Initialiser l'écran (ILI9341 sur SPI4, brochage DOC-D) : pilote écrit et diag-lcd prêt
 - 🧪 Afficher une image : rendu par bandes (mire barres, damier, texte) prêt en RAM
-- ⏳ Lire la carte SD (SDMMC2 + FatFs)
+- 🧪 Lire la carte SD (SDMMC2 + FatFs lecture seule, diag-sd prêt en RAM)
 - 🧪 Sortie audio (DAC PA4 + TIM6 + DMA1 S5, ampli PC4/PC5 : DOC-D) : pilote écrit et diag-audio prêt
 - 🧪 Produire un signal sonore : générateur sinusoïdal 440 Hz borné (≤ 1/16) prêt en RAM
-- ⏳ Lire un premier MP3 (décodeur 🧪 sur ordinateur)
+- 🧪 Lire un premier MP3 (décodeur minimp3 + DAC + ampli PAM8019 borné, diag-mp3 prêt en RAM)
 - 🧪 Modèle CRC du bootloader confirmé hors ligne sur deux images officielles ; préparation de fa.bin **verrouillée** tant que la restauration n'est pas testée
 
 ## Phase 2 — MVP livre audio

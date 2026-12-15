@@ -17,13 +17,19 @@
 /* Codes de retour. 0 = succès, négatif = erreur. */
 typedef enum {
     OL_OK = 0,
-    OL_ERR_ARG = -1,       /* argument invalide */
-    OL_ERR_IO = -2,        /* erreur d'entrée/sortie (SD, fichier) */
-    OL_ERR_FORMAT = -3,    /* donnée mal formée (JSON, MP3, enregistrement) */
-    OL_ERR_NOT_FOUND = -4, /* fichier ou entrée absent */
-    OL_ERR_FULL = -5,      /* capacité statique dépassée */
-    OL_ERR_STATE = -6,     /* opération invalide dans l'état courant */
-    OL_ERR_TIMEOUT = -7,   /* délai d'attente dépassé */
+    OL_ERR_ARG = -1,         /* argument invalide */
+    OL_ERR_IO = -2,          /* erreur d'entrée/sortie (SD, fichier) */
+    OL_ERR_FORMAT = -3,      /* donnée mal formée (JSON, MP3, enregistrement) */
+    OL_ERR_NOT_FOUND = -4,   /* fichier ou entrée absent */
+    OL_ERR_FULL = -5,        /* capacité statique dépassée */
+    OL_ERR_STATE = -6,       /* opération invalide dans l'état courant */
+    OL_ERR_TIMEOUT = -7,     /* délai d'attente dépassé */
+    OL_ERR_CRC = -8,         /* erreur de somme de contrôle / CRC */
+    OL_ERR_COMM = -9,        /* erreur de communication / protocole */
+    OL_ERR_BUSY = -10,       /* ressource ou carte occupée */
+    OL_ERR_OVERRUN = -11,    /* dépassement de capacité de tampon / FIFO */
+    OL_ERR_UNDERRUN = -12,   /* sous-régime de tampon / FIFO */
+    OL_ERR_UNSUPPORTED = -13 /* fonctionnalité non supportée */
 } ol_status_t;
 
 /* Limites statiques (ajustables ; impactent directement la RAM). */
