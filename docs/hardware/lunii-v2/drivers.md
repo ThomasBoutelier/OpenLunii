@@ -179,3 +179,90 @@ Each diagnostic firmware compiles to an independent RAM-only ELF loaded by SWD w
   - '1', '2', '3': Select test pattern.
   - 'b': Toggle backlight on/off.
   - 'c': Toggle clock between HSI 16 MHz and PLL 96 MHz to measure SPI speedup.
+
+### 6.4 `diag-sd` (`main_sd.c`)
+- **Purpose**: Verifies SDMMC2 4-bit bus communication and FatFs filesystem reading in strictly read-only mode.
+- **Workflow**:
+  1. Initializes SDMMC2 at 400 kHz identification frequency and negotiates operating conditions (CMD0, CMD8, ACMD41).
+  2. Queries CID (CMD2) and RCA (CMD3), reads CSD (CMD9), and transitions to transfer state (CMD7).
+  3. Switches bus width to 4-bit (ACMD6) and clock frequency to 24 MHz (CLKDIV = 0).
+  4. Mounts FatFs (FAT12/FAT16/FAT32/exFAT) in read-only mode.
+  5. Enumerates root directory (`/`) items with file names and byte sizes.
+  6. Completely reads a file into a 2 KB streaming chunk buffer, computes its CRC-32 incrementally, and measures read throughput (KB/s).
+- **Console Verdict Output (Nominal / SUCCÈS)**:
+  - `PASS: SD card initialized successfully / SUCCÈS : Carte SD initialisée avec succès`
+  - `INFO: Card Type: SDHC/SDXC | Capacity: 15138 MB (30277632 sectors)`
+  - `INFO: Manufacturer: SanDisk (MID: 0x03) | OEM ID: SD | Product Name: SL16G`
+  - `PASS: Filesystem mounted successfully (format: FAT32) / SUCCÈS : Système de fichiers monté (FAT32)`
+  - `PASS: Root directory listed (4 files, 1 dirs, 12582912 bytes total) / SUCCÈS : 4 fichier(s)`
+  - `PASS: File '/diag/track.mp3' read successfully (CRC-32: 0x4B3A82C1, 3145728 bytes in 425 ms, 7228 KB/s)`
+- **Console Verdict Output (Failure / ÉCHEC and Interpretation)**:
+  - `FAIL: SD card initialization failed (err -7)`: Timeout waiting for card response (no SD card inserted, damaged card, or bad spring-pin contact in socket).
+  - `FAIL: SD card initialization failed (err -8)`: Command response CRC error (electrical noise, weak pull-up resistors, or line capacitance issues).
+  - `FAIL: FatFs mount failed (FR code 13)`: `FR_NO_FILESYSTEM` — card has no recognizable partition table or unsupported filesystem format.
+  - `FAIL: Partial read`: Card read timed out or FIFO overrun (`RXOVERR`) occurred during data transfer.
+
+### 6.5 `diag-mp3` (`main_mp3.c`)
+- **Purpose**: Verifies real-time audio playback from SD card through `ol_mp3` streaming decoder, 12-bit DAC, and PAM8019 amplifier.
+- **Safety Guards**:
+  - Amplitude attenuated by compile-time constant `OL_MP3_VOLUME_ATTENUATION = 16` ensuring peak amplitude stays $\le$ 1/16 of 12-bit DAC full scale ($\le$ 128 / 2048 LSBs).
+  - Stereo tracks are mixed down to mono: `((L + R) / 2)`.
+  - DAC is pre-biased to midscale (0x8000) before amplifier unmute to avoid pops.
+  - Playback only begins after explicit user confirmation: pressing OK button (PC13) or typing 'p' on console.
+  - Playback automatically halts after 10.0 seconds (or immediately upon pressing OK button or 's' key).
+  - Driver is physically read-only: absolutely no writes to SD card.
+- **Console Verdict Output (Nominal / SUCCÈS)**:
+  - `PASS: Found MP3 file / Fichier trouvé : '/diag/sample.mp3'`
+  - `WAIT-USER: Press OK button (PC13) or send 'p' on console to start playback (10s)`
+  - `PASS: MP3 stream opened / SUCCÈS : Flux MP3 ouvert`
+  - `INFO: Sample Rate: 44100 Hz | Channels: 2 (Stereo -> Mono mixdown) | Bitrate: 128 kbps`
+  - `INFO: Playing audio... Press OK button or 's' to stop`
+  - `PASS: MP3 playback completed (10000 ms played, 382 frames) / SUCCÈS : Lecture MP3 terminée`
+  - `INFO: Frames decoded: 382 | Sample rate: 44100 Hz`
+  - `INFO: Decode time per frame: min=1420 µs, avg=1650 µs, max=2110 µs`
+  - `INFO: Half-buffer refills: half0=430, half1=430`
+  - `INFO: DAC underruns: 0 | Ring buffer underruns: 0`
+- **Failure Verdicts and Meaning**:
+  - `FAIL: No *.mp3 found in /diag or /`: No MP3 file found on card. User can enter an explicit absolute path via console.
+  - `FAIL: Could not parse MP3 stream`: File is corrupted or header format is invalid.
+  - `FAIL: Amplifier ramp-up timeout`: Amplifier sequencing failed to enter active playing state within 200 ms.
+
+---
+
+## 7. SDMMC2 Driver (`ol_sdmmc`) and FatFs Integration
+
+### Description
+Provides strictly read-only access to SD memory cards (SDSC, SDHC, SDXC) through the STM32F730 SDMMC2 peripheral on APB2.
+
+### Hardware Mapping [DOC-D]
+- **Clock**: PD6 — SDMMC2_CK (AF11, no pull, very high speed)
+- **Command**: PD7 — SDMMC2_CMD (AF11, 47 kΩ pull-up, very high speed)
+- **Data 0**: PG9 — SDMMC2_D0 (AF11, 47 kΩ pull-up, very high speed)
+- **Data 1**: PG10 — SDMMC2_D1 (AF11, 47 kΩ pull-up, very high speed)
+- **Data 2**: PG11 — SDMMC2_D2 (**AF10!** per STM32F730 datasheet alternate function map, 47 kΩ pull-up, very high speed)
+- **Data 3**: PG12 — SDMMC2_D3 (AF11, 47 kΩ pull-up, very high speed)
+- **Card Detect**: None physically wired. Driver assumes card is always present [DOC-D].
+
+### Registers Used
+- **Clock & Reset**:
+  - `RCC->DCKCFGR2`: `CK48MSEL = 0` (PLL48CLK from main PLL Q=4), `SDMMC2SEL = 0` (48 MHz kernel clock selected).
+  - `RCC->APB2ENR`: `SDMMC2EN` (bit 7) — APB2 peripheral clock enable.
+  - `RCC->APB2RSTR`: `SDMMC2RST` (bit 7) — APB2 peripheral software reset.
+- **SDMMC Control & Data**:
+  - `SDMMC2->POWER`: `PWRCTRL = 11b` (0x03) — power-up control.
+  - `SDMMC2->CLKCR`: `CLKDIV`, `CLKEN`, `WIDBUS` (00b for 1-bit, 01b for 4-bit), rising edge, no bypass, no power-save, no hardware flow control.
+  - `SDMMC2->ARG`, `SDMMC2->CMD`: command index, argument, CPSMEN, and WAITRESP (0: none, 1: short R1/R3/R6/R7, 3: long R2).
+  - `SDMMC2->RESP1..RESP4`: 128-bit / 32-bit response registers.
+  - `SDMMC2->DTIMER`: data timeout in SDMMC_CK cycles (2,400,000 cycles = 100 ms at 24 MHz).
+  - `SDMMC2->DLEN`: data length in bytes (`count * 512`).
+  - `SDMMC2->DCTRL`: `DTDIR = 1` (card to host), `DBLOCKSIZE = 9` (512 bytes), `DTEN = 1` (enable data transfer).
+  - `SDMMC2->STA`, `SDMMC2->ICR`: status checking (`DCRCFAIL`, `DTIMEOUT`, `RXOVERR`, `RXFIFOHF`, `RXDAVL`, `DATAEND`) and flag clearing.
+  - `SDMMC2->FIFO`: 32-word FIFO polled in burst mode (8 words per loop when `RXFIFOHF` is set).
+
+### Read-Only Safety Guarantee
+The driver implements **only** read and identification commands:
+- Identification: CMD0, CMD8, ACMD41 (with CMD55), CMD2, CMD3, CMD9, CMD7, ACMD6, CMD16.
+- Read: CMD17 (single block read), CMD18 (multiple block read), CMD12 (stop transmission).
+- Write and erase commands (CMD24, CMD25, CMD32, CMD33, CMD38) are completely absent. The driver cannot write to the SD card.
+- In `diskio.c`, `disk_write()` unconditionally returns `RES_WRPRT` (Write-Protected).
+

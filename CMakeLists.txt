@@ -43,7 +43,7 @@ target_compile_options(openlunii_host_ports PRIVATE ${OL_WARNINGS})
 # --- Tests -------------------------------------------------------------------
 enable_testing()
 set(OL_FIXTURES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures)
-foreach(t sys audiobooks settings http abs core input library progress player ui mp3 gfx render hw)
+foreach(t sys audiobooks settings http abs core input library progress player ui mp3 gfx render hw sd_proto)
   add_executable(test_${t} tests/unit/test_${t}.c)
   target_link_libraries(test_${t} PRIVATE openlunii_host_ports)
   target_include_directories(test_${t} PRIVATE tests/unit)
