@@ -7,7 +7,7 @@ Dernière mise à jour : 2026-12-15 (fin de l'itération 3).
 
 ## Jalons matériels (ordre strict, AGENTS.md)
 
-1. ⏳ Notre firmware exécuté **en RAM** sur une vraie Lunii V2 — outils et procédure prêts ([first-session.md](docs/development/first-session.md)), jamais exécutés.
+1. ⏳ Notre firmware exécuté **en RAM** sur une vraie Lunii (V2, ou V3 en mode RAM seul : [ADR 0013](docs/decisions/0013-v3-development-target-ram-only.md)) — outils et procédure prêts ([first-session.md](docs/development/first-session.md)), jamais exécutés. Appareil disponible : `v3-a` (V3, SWD repéré par continuité) ; aucune V2.
 2. ⏳ Lire un MP3 depuis la carte SD de la V2 — pilotes SD (lecture seule), FatFs, DAC/DMA, ampli et diagnostic `diag-mp3` 🧪 compilés seulement.
 3. ⏳ Firmware installable et restaurable **sans démontage** — étudié (ADR 0008, 0012), verrouillé.
 

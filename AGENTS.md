@@ -25,8 +25,11 @@ OpenLunii is independent and **not affiliated with Lunii**.
 3. Installable and restorable firmware **without disassembly**, if
    technically possible (ADR 0008, 0012).
 
-Targets: V2 first (STM32F730, SWD open, CRC-checked firmware); V3 later
-(same MCU + ESP32-MINI-1, RDP 1, ECDSA-signed); V1 (likely Sonix MCU) last.
+Targets: V2 (STM32F730, SWD open, CRC-checked firmware) and V3 (same MCU +
+ESP32-MINI-1, RDP 1, ECDSA-signed). Milestones 1–2 may be reached on a V3 in
+RAM only, through the explicit `--target v3` mode (ADR 0013); milestone 3 is
+defined on the V2. V1 (chip-on-board MCU, likely Sonix) last.
+Devices: `v3-a` = the maintainer's V3 (end-of-life, RAM only); no V2 yet.
 
 The maintainer is a systems/DevOps engineer, new to embedded: every
 physical manipulation must be described step by step
@@ -40,7 +43,9 @@ physical manipulation must be described step by step
    OpenOCD config keeps `gdb_flash_program disable`; tests enforce a
    command blacklist (tools/bench/test_bench_safety.py) — never weaken them.
 2. RDP 1 → 0 **erases the internal flash** (bootloader + unique device
-   data). Forbidden without verified backup and written consent.
+   data). Forbidden without verified backup and written consent. On a V3
+   it is forbidden outright (ADR 0013): RAM execution only, never RDP 2,
+   never option bytes; the default tool target stays V2.
 3. Any potentially irreversible operation requires **explicit human
    validation**, case by case.
 4. Prefer non-destructive operations: reads, execution in RAM.
@@ -136,4 +141,4 @@ scripts/fetch-third-party.sh   # update pinned dependencies
 
 ## Decisions
 
-docs/decisions/README.md (ADR 0001–0012).
+docs/decisions/README.md (ADR 0001–0013).
