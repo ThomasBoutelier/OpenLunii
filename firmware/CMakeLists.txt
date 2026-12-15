@@ -71,6 +71,13 @@ add_custom_target(app-size ALL
 
 # Measure all portable modules, including APIs that the stub main never calls.
 set(OL_SIZECHECK lunii-v2-app-sizecheck)
+# ADR 0012 dual-boot layout (136 KiB of QSPI): reported by default, enforced on demand.
+option(OL_ENFORCE_DUALBOOT_BUDGET "Fail the build if the app exceeds the 136 KiB dual-boot budget" OFF)
+if(OL_ENFORCE_DUALBOOT_BUDGET)
+  set(OL_DUALBOOT_FLAG "")
+else()
+  set(OL_DUALBOOT_FLAG "--report-only")
+endif()
 set(OL_LAYOUT ${CMAKE_CURRENT_SOURCE_DIR}/linker/stm32f730_qspi_v2_app.ld)
 set(OL_BUDGET ${CMAKE_CURRENT_SOURCE_DIR}/budget/lunii-v2.json)
 add_executable(${OL_SIZECHECK} boards/lunii-v2/sizecheck_main.c)
@@ -91,6 +98,9 @@ add_custom_command(TARGET ${OL_SIZECHECK} POST_BUILD
           --readelf ${CMAKE_READELF} $<TARGET_FILE:${OL_SIZECHECK}> 0x90000000-0x90040000
   COMMAND ${Python3_EXECUTABLE} -I ${OL_ROOT}/scripts/check_memory_budget.py
           --readelf ${CMAKE_READELF} $<TARGET_FILE:${OL_SIZECHECK}> ${OL_SIZECHECK}.map ${OL_BUDGET}
+  COMMAND ${Python3_EXECUTABLE} -I ${OL_ROOT}/scripts/check_memory_budget.py ${OL_DUALBOOT_FLAG}
+          --readelf ${CMAKE_READELF} $<TARGET_FILE:${OL_SIZECHECK}> ${OL_SIZECHECK}.map
+          ${CMAKE_CURRENT_SOURCE_DIR}/budget/lunii-v2-dualboot.json
   COMMAND ${Python3_EXECUTABLE} -I ${OL_ROOT}/scripts/stack_report.py
           --budget ${OL_BUDGET} --output ${OL_SIZECHECK}-stack.txt
           CMakeFiles/openlunii_app_target.dir CMakeFiles/ol_bsp_stm32f7.dir CMakeFiles/${OL_SIZECHECK}.dir

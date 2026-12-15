@@ -1,0 +1,59 @@
+{
+  "regions": {
+    "QSPI": {
+      "origin": "0x90000000",
+      "capacity": 262144,
+      "limit": 139264
+    },
+    "DTCM": {
+      "origin": "0x20000000",
+      "capacity": 65536,
+      "limit": 45056
+    },
+    "SRAM1": {
+      "origin": "0x20010000",
+      "capacity": 180224,
+      "limit": 163840
+    },
+    "SRAM2": {
+      "origin": "0x2003c000",
+      "capacity": 16384,
+      "limit": 14336
+    }
+  },
+  "components": {
+    "mp3": {
+      "objects": [
+        "ol_mp3.c.obj"
+      ],
+      "limit": 20480
+    },
+    "gfx": {
+      "objects": [
+        "ol_gfx.c.obj",
+        "ol_render.c.obj",
+        "ol_bmp.c.obj"
+      ],
+      "limit": 7168
+    },
+    "net": {
+      "objects": [
+        "ol_abs*.c.obj",
+        "ol_http.c.obj"
+      ],
+      "limit": 14336
+    },
+    "app": {
+      "objects": [
+        "*.c.obj"
+      ],
+      "limit": 10240
+    }
+  },
+  "stacks": {
+    ".ol_main_stack": 32768,
+    ".ol_irq_stack": 4096
+  },
+  "single_frame_limit": 24576,
+  "_comment": "Optional ADR 0012 dual-boot layout: OpenLunii XIP in the free tail of the QSPI backup half, 0x9005E000-0x9007FFFF (136 KiB). Report only unless OL_ENFORCE_DUALBOOT_BUDGET=ON."
+}

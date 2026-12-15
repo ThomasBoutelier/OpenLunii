@@ -58,8 +58,8 @@ SECTIONS
     . = ALIGN(4);
     _sbss = .;
     __bss_start__ = _sbss;
-    *(.bss*)
-    *(COMMON)
+    /* EXCLUDE_FILE placed before the file pattern applies to every section name. */
+    EXCLUDE_FILE(*libopenlunii_app_target.a:ol_metadata.c.obj) *(.bss .bss.* COMMON)
     . = ALIGN(4);
     _ebss = .;
     __bss_end__ = _ebss;
@@ -67,6 +67,14 @@ SECTIONS
 
   .ol_main_stack (NOLOAD) : ALIGN(8) { . += 32K; } > DTCM
   .ol_irq_stack (NOLOAD) : ALIGN(8) { . += 4K; _estack = .; } > DTCM
+  /* Large, rarely used parser scratch (JSON tokens, ~17 KiB) is not
+   * latency critical: keep it out of DTCM, which holds the stacks. jsmn_parse()
+   * initialises every token it uses, so this region needs no zeroing. */
+  .ol_bulk_scratch (NOLOAD) : ALIGN(4)
+  {
+    *libopenlunii_app_target.a:ol_metadata.c.obj(.bss .bss.* COMMON)
+  } > SRAM1
+
   .ol_bulk (NOLOAD) : { KEEP(*(.ol_bulk)) } > SRAM1
   .ol_dma_buf (NOLOAD) : ALIGN(32)
   {

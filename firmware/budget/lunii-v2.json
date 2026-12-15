@@ -1,7 +1,7 @@
 {
   "regions": {
     "QSPI":  {"origin": "0x90000000", "capacity": 262144, "limit": 229376},
-    "DTCM":  {"origin": "0x20000000", "capacity": 65536,  "limit": 61440},
+    "DTCM":  {"origin": "0x20000000", "capacity": 65536,  "limit": 45056},
     "SRAM1": {"origin": "0x20010000", "capacity": 180224, "limit": 163840},
     "SRAM2": {"origin": "0x2003c000", "capacity": 16384,  "limit": 14336}
   },
