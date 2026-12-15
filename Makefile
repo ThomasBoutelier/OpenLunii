@@ -61,7 +61,12 @@ sim-gui: host
 demo-sd:
 	python3 scripts/demo_sd.py "$(BUILD)/demo-sd"
 
-.PHONY: bench-identify bench-console bench-report
+.PHONY: bench-identify bench-console bench-report bench-run
+# Load one RAM-only firmware through the bench session (identification + confirmation):
+#   make bench-run NAME=v2-a FW=bringup | diag-input | diag-lcd | diag-audio | diag-sd | diag-mp3
+FW ?= bringup
+bench-run: firmware
+	python3 tools/bench/session.py --name "$(BENCH_NAME)" bringup --elf $(FW_DIR)/lunii-v2-$(FW)-ram.elf
 BENCH_NAME = $(if $(NAME),$(NAME),v2-bench)
 bench-identify bench-console bench-report:
 	python3 tools/bench/session.py --name "$(BENCH_NAME)" $(patsubst bench-%,%,$@)

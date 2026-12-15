@@ -1,5 +1,7 @@
 # First V2 bench session
 
+Full step-by-step procedure with expected results and stop conditions (French): [first-session.md](first-session.md).
+
 - [ ] Build the RAM image with `make firmware`. Pick a device name such as `v2-a`. Use the same name throughout.
 - [ ] Switch off the storyteller and disconnect USB. Identify the pads by continuity as described in the [wiring guide](first-hardware-steps.md). The V2 pin assignments are documentary evidence (DOC-D). Confirm the pads on this board before connecting.
 - [ ] Connect probe GND to board GND, SWDIO to PA13 and SWCLK to PA14. Connect a **3.3 V logic** UART adapter’s GND to GND, RX to PA0 and TX to PA1. Leave adapter power outputs disconnected. Power the storyteller from its battery and wake it to the home screen.
