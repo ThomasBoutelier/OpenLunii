@@ -3,13 +3,19 @@
 Légende : ✅ fait et vérifié · 🧪 fait, vérifié uniquement sur ordinateur ·
 🚧 en cours · ⏳ à faire · ⛔ bloqué (cause indiquée)
 
-Dernière mise à jour : 2026-12-15.
+Dernière mise à jour : 2026-12-15 (fin de l'itération 2).
+
+## Jalons matériels (ordre strict, AGENTS.md)
+
+1. ⏳ Notre firmware exécuté **en RAM** sur une vraie Lunii V2 — outils prêts, jamais exécutés.
+2. ⏳ Lire un MP3 depuis la carte SD de la V2 — décodeur 🧪, pilotes SD/audio non écrits.
+3. ⏳ Firmware installable et restaurable **sans démontage** — étudié (ADR 0008, 0012), verrouillé.
 
 ## Phase 0 — Étude de faisabilité
 
 - ✅ Cloner et étudier les dépôts de référence (branches, commits, licences)
 - ✅ Composants V2/V3 identifiés depuis les sources (statuts DOC/HYP)
-- 🚧 Matrice GPIO : V3 partiellement DOC, V2 entièrement HYP
+- 🚧 Matrice GPIO : V2 et V3 au statut DOC-D (firmware officiel décompilé), à confirmer par mesure
 - ✅ Comparaison des générations
 - ✅ Inconnues listées (docs/hardware/lunii-v2/hardware.md)
 - ✅ Méthodes de démarrage étudiées (docs/development/boot-methods.md)
@@ -29,15 +35,15 @@ Dernière mise à jour : 2026-12-15.
 - 🧪 Exécution depuis la RAM sans modifier la flash : outil prêt, **jamais exécuté**
 - 🧪 Initialisation MCU (HSI, SysTick, FPU, VTOR) : compilée seulement
 - 🧪 Logs UART4 : compilés seulement
-- 🧪 Lecture des boutons/molette : explorateur GPIO compilé seulement
+- 🧪 Lecture des boutons/molette : brochage DOC-D, décodeur de molette 10 positions testé sur ordinateur, bring-up compilé seulement
 - ⏳ Sauvegarde SWD de chaque appareil — **manipulation**
-- ⏳ Initialiser l'écran (contrôleur et brochage inconnus ; capture SPI recommandée)
+- ⏳ Initialiser l'écran (ILI9341 probable sur SPI4, brochage DOC-D)
 - ⏳ Afficher une image
 - ⏳ Lire la carte SD (SDMMC2 + FatFs)
-- ⏳ Sortie audio (DAC + TIM6 + DMA, activation de l'ampli inconnue)
+- ⏳ Sortie audio (DAC PA4 + TIM6 + DMA1 S5, ampli PC4/PC5 : DOC-D)
 - ⏳ Produire un signal sonore
 - ⏳ Lire un premier MP3 (décodeur 🧪 sur ordinateur)
-- ⛔ Installation persistante par fa.bin : algorithme CRC non confirmé
+- 🧪 Modèle CRC du bootloader confirmé hors ligne sur deux images officielles ; préparation de fa.bin **verrouillée** tant que la restauration n'est pas testée
 
 ## Phase 2 — MVP livre audio
 
