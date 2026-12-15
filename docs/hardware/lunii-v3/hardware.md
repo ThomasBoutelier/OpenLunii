@@ -29,6 +29,11 @@ carte V3** : relever la révision et les références de **chaque** appareil.
 | UART8 ESP | PE0 RX (141), PE1 TX (142) : console de l'ESP32 | DOC (photo UART_ESP.png + log) |
 | Lien de données STM32↔ESP32 | **SDIO** + commandes AT (ESP-AT) | DOC (chaînes « ESP32 Booted and SDIO ready », « CMD52/CMD53 », « from sdio rx buffer ») — contredit l'hypothèse initiale « UART » du cahier des charges |
 
+Appareil du mainteneur « v2-a » (2026-12-15) : très probablement une V3
+(sérigraphie identique, ESP32-MINI-1, flash 25SF161B) ; SWD vérifié par
+continuité (SWDIO = broche 105, SWCLK = broche 109). Détails :
+[../lunii-v2/hardware.md](../lunii-v2/hardware.md#observations-sur-la-carte-du-mainteneur-2026-12-15-exp).
+
 ## Sécurité du démarrage (V3)
 
 | Élément | Statut | Source |

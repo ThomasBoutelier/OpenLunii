@@ -156,6 +156,12 @@ conservées hors dépôt (elles portent des codes d'identification).
   option bytes (RDP) n'ont pas tranché. Si c'est une V3 : RDP 1, la flash
   interne n'est pas lisible par SWD ; ne jamais passer en RDP 0.
 - MCU STM32F730Z8T6 (LQFP144), marquage lu sur la photo.
+- Flash QSPI marquée **25SF161B** (16 Mbit = 2 Mio), lue par le mainteneur :
+  c'est la flash de la V3 selon Lunii_v3.RE (la V2 documentée a une 25SF041).
+  Avec l'ESP32 et la sérigraphie identique à la carte V3 de R2
+  ([../lunii-v3/hardware.md](../lunii-v3/hardware.md)), **cet appareil est très
+  probablement une V3** (trois indices concordants, EXP). Confirmation
+  définitive : bannière du bootloader ou lecture RDP par SWD.
 - Points étiquetés au verso : en-tête « SWDIO / GND / SWCLK / 3V3 » ; paires
   « 3V3 / GND » et « VBAT / GND » ; J10 (7 trous traversants) étiqueté
   « 3V3 / JTCK / GND / JTMS / JTRST / JTDO / JTDI » (carré = 3V3).
