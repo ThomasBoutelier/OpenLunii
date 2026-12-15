@@ -27,6 +27,8 @@ Dernière mise à jour : 2026-12-15 (fin de l'itération 2).
 
 - 🧪 Bench session capture and diagnostics tested on the host. First on-device session remains pending ([checklist](docs/development/bench-checklist.md)).
 
+- 🧪 Portable hardware driver helpers (ol_tone, ol_amp_seq, ol_ili9341_seq) host-tested.
+
 - 🧪 Full application memory budgets checked on the cross-build ([measurements](docs/architecture/memory-budget.md)).
 
 - ✅ Toolchain (ARM GNU 14.3, CMake, Ninja, OpenOCD)

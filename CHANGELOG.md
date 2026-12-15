@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+- Added portable driver helpers (ol_tone, ol_amp_seq, ol_ili9341_seq) in firmware/app/hw/ with host unit tests for sine tone generation, amplifier pop-free sequencing, and ILI9341 display initialization and windowing.
+
 - Added a portable app manager with one shared arena for audiobooks and settings, continuous playback across app switches, immediate saves on explicit events and periodic saves limited to one per 30 seconds (ADR 0005).
 
 - Added timestamped UART bench sessions, guarded RAM bring-up, French diagnostics and GPIO transition reports.
