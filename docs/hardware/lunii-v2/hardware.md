@@ -144,9 +144,35 @@ vitesse interne (stockage de masse). DOC-D (A:90015ed8).
 - Mode test d'usine : shell de commandes `VBAT?`, `BOUTONS_POUSSOIR`…
   activé via la puce NFC ; non utilisé.
 
+## Observations sur la carte du mainteneur (2026-12-15, EXP)
+
+Appareil « v2-a » (même unité que les observations USB ci-dessus). Photos
+conservées hors dépôt (elles portent des codes d'identification).
+
+- Sérigraphie : « V3.0 H0-EALUN-KMD02 », « 4MV02 », « B04 » ; prise USB-C.
+- **Module ESP32-MINI-1 présent.** D'après [../README.md](../README.md), c'est la
+  marque de la V3 : le modèle exact de cet appareil (V2 ou V3) est **INC**
+  tant que la console du bootloader (« Bootloader vX ») ou la lecture des
+  option bytes (RDP) n'ont pas tranché. Si c'est une V3 : RDP 1, la flash
+  interne n'est pas lisible par SWD ; ne jamais passer en RDP 0.
+- MCU STM32F730Z8T6 (LQFP144), marquage lu sur la photo.
+- Points étiquetés au verso : en-tête « SWDIO / GND / SWCLK / 3V3 » ; paires
+  « 3V3 / GND » et « VBAT / GND » ; J10 (7 trous traversants) étiqueté
+  « 3V3 / JTCK / GND / JTMS / JTRST / JTDO / JTDI » (carré = 3V3).
+- Continuité mesurée (batterie débranchée) : SWDIO ↔ J10 JTMS ↔ broche 105
+  (PA13) ; SWCLK ↔ J10 JTCK ↔ broche 109 (PA14). **EXP** : ce sont bien les
+  lignes SWD du STM32.
+- Console UART4 (PA0 = broche 34, PA1 = 35) : **pas encore localisée**. Les
+  bips relevés sur les groupes de trous candidats l'ont été avec les broches
+  31 à 33 qui, d'après la séquence ST (PC3, VDD, VSSA, VREF+, VDDA, PA0),
+  sont des alimentations analogiques (VSSA, VREF+, VDDA) : ces trous sont
+  probablement des masses / 3V3 (HYP). Le groupe de 3 trous près de « B04 »
+  et SW3 correspond à la console de l'ESP32 (UART8) d'après Lunii_v3.RE.
+
 ## Inconnues restantes (à lever physiquement)
 
-1. Emplacement des points SWD et UART sur la carte (J10, J3 : HYP).
+1. ~~Points SWD~~ (EXP, ci-dessus) ; emplacement de la console UART4 (HYP).
+1. Modèle exact de l'appareil v2-a (V2 ou V3) et niveau RDP.
 2. Marquage du quartz (confirmer 25 MHz).
 3. Référence exacte de la dalle et orientation (MADCTL).
 4. Usage de PA3 (volume) en V2 ; nature de la molette latérale.
