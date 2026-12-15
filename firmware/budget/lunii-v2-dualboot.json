@@ -43,6 +43,7 @@
       ],
       "limit": 14336
     },
+    "hw": {"objects": ["ol_tone.c.obj", "ol_amp_seq.c.obj", "ol_ili9341_seq.c.obj", "ol_sd_proto.c.obj"], "limit": 4096},
     "app": {
       "objects": [
         "*.c.obj"
