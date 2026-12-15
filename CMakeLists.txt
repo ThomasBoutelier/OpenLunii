@@ -35,7 +35,7 @@ set_source_files_properties(firmware/app/audio/ol_mp3.c PROPERTIES COMPILE_OPTIO
 target_link_libraries(openlunii_app PUBLIC m)
 
 # --- Ports desktop (tests, simulateur) -------------------------------------
-add_library(openlunii_host_ports STATIC simulator/ports/host_ports.c)
+add_library(openlunii_host_ports STATIC simulator/ports/host_ports.c simulator/ports/fake_net.c)
 target_include_directories(openlunii_host_ports PUBLIC simulator/ports)
 target_link_libraries(openlunii_host_ports PUBLIC openlunii_app)
 target_compile_options(openlunii_host_ports PRIVATE ${OL_WARNINGS})
@@ -43,7 +43,7 @@ target_compile_options(openlunii_host_ports PRIVATE ${OL_WARNINGS})
 # --- Tests -------------------------------------------------------------------
 enable_testing()
 set(OL_FIXTURES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures)
-foreach(t core input library progress player ui mp3 gfx render)
+foreach(t http abs core input library progress player ui mp3 gfx render)
   add_executable(test_${t} tests/unit/test_${t}.c)
   target_link_libraries(test_${t} PRIVATE openlunii_host_ports)
   target_include_directories(test_${t} PRIVATE tests/unit)

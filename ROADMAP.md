@@ -58,4 +58,6 @@ Dernière mise à jour : 2026-12-15.
 
 ## Phases 4–5
 
-⏳ Audiobookshelf, profils, offline-first, Bluetooth, OTA, V1.
+🧪 Portable Audiobookshelf catalogue, resumable downloads and offline progress replay (host simulation and ARM compilation).
+
+⏳ Audiobookshelf integration with a live server and V3 transport, profiles, offline-first application integration, Bluetooth, OTA and V1.

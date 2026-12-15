@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+- Added a portable HTTP and Audiobookshelf client for books and podcasts, with resumable downloads and a durable offline progress queue tested against an in-memory server.
+
 ### Ajouté — rendu graphique et simulation
 
 - Lecture partielle par le port FS et rendu par bandes RGB565 des quatre

@@ -4,6 +4,10 @@ set(OL_APP_DIR ${CMAKE_CURRENT_LIST_DIR})
 set(OL_APP_SOURCES
   ${OL_APP_DIR}/core/ol_common.c
   ${OL_APP_DIR}/core/ol_crc32.c
+  ${OL_APP_DIR}/net/ol_http.c
+  ${OL_APP_DIR}/net/ol_abs.c
+  ${OL_APP_DIR}/net/ol_abs_json.c
+  ${OL_APP_DIR}/net/ol_abs_queue.c
   ${OL_APP_DIR}/input/ol_input.c
   ${OL_APP_DIR}/library/ol_book.c
   ${OL_APP_DIR}/library/ol_metadata.c
