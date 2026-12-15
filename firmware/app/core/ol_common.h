@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * OpenLunii — définitions communes à la logique applicative.
  *

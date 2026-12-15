@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef OL_RENDER_H
 #define OL_RENDER_H
 

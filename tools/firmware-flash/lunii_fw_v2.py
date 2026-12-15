@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Vérification et (préparation verrouillée d') images « fa.bin » pour Lunii V2.
 
 MODÈLE DU BOOTLOADER V2 — établi par lecture de la décompilation du

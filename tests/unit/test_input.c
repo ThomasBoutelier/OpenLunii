@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "input/ol_input.h"
 #include "ol_test.h"
 

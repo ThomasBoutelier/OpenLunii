@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * BSP minimal STM32F7 pour le bring-up : horloge HSI, SysTick, UART en
  * scrutation, GPIO, chien de garde. Accès registres via CMSIS uniquement

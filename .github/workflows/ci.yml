@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 # CI : tests hôte (C avec ASan/UBSan + Python) et compilation des firmwares.
 # Inactive tant que le dépôt n'est pas publié (aucune publication sans
 # autorisation explicite du mainteneur).

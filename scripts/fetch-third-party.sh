@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
 # Récupère les dépendances tierces vendorisées dans firmware/third_party/,
 # à des révisions épinglées. Le résultat est commité dans Git (builds
 # reproductibles hors ligne) ; ce script sert à les mettre à jour de façon

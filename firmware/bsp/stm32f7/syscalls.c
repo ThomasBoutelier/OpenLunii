@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Stubs système minimaux pour newlib-nano. Le firmware n'utilise ni fichiers
  * POSIX ni allocation dynamique : toute tentative échoue explicitement.

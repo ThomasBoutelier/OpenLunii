@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Lecture de metadata.json (format "openlunii-book" version 1) sans
  * allocation dynamique, à l'aide de jsmn (MIT).

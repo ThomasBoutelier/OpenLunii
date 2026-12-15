@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Implémentations "desktop" des ports matériels, pour les tests et le
  * simulateur. Aucune n'est utilisée sur la cible.

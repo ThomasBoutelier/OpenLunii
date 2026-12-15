@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 # Vérifie jusqu'aux pixels de la texture, après la copie des douze bandes.
 execute_process(COMMAND "${OL_GUI}" "${OL_DIR}/sdcard" --frames 2 --screenshot "${OL_DIR}/screen.ppm"
                 COMMAND_ERROR_IS_FATAL ANY)

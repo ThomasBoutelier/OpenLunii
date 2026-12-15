@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Racine de composition de l'application, indépendante du matériel.
  *

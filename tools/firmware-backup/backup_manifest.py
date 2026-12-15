@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Inventorie et vérifie une sauvegarde produite par lunii_v2_backup.sh.
 
   backup_manifest.py <dossier>          écrit manifest.json et contrôle

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Tests du décodeur MP3 (minimp3) sur des fichiers générés par FFmpeg :
  *  - sine1k_5s_cbr64.mp3 : 1 kHz, 44,1 kHz mono, CBR 64 kbit/s, sans ID3 ni Xing

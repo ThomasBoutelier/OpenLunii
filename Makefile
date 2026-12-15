@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 # OpenLunii — commandes de développement.
 # `make help` pour la liste. Aucune cible ne programme ni n'efface un appareil.
 

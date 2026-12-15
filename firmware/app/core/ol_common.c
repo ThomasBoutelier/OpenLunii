@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "ol_common.h"
 
 size_t ol_strlcpy(char *dst, const char *src, size_t dst_size)

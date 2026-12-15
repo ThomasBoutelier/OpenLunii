@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "gfx/ol_bmp.h"
 #include "host_ports.h"
 #include "ol_test.h"

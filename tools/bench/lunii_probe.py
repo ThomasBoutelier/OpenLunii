@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Identification NON DESTRUCTIVE d'une Lunii par SWD, avant toute autre action.
 
 Ne fait que des LECTURES via OpenOCD (pas de halt, pas de reset) :

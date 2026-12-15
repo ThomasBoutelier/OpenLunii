@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "sdl_audio.h"
 #include "ol_test.h"
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Tests de lunii_fw_v2.py.
 
 Images synthétiques uniquement dans Git. Si les images officielles extraites

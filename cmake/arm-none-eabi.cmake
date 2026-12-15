@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 # Fichier de toolchain CMake : ARM GNU Toolchain (arm-none-eabi), Cortex-M7.
 # Cherche d'abord la toolchain locale installée par scripts/setup-toolchain.sh.
 set(CMAKE_SYSTEM_NAME Generic)

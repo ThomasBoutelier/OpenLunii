@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Tests de sécurité des outils matériels, sans matériel (faux OpenOCD/GDB).
 
 Vérifie que :

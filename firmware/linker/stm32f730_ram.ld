@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * STM32F730 — exécution ENTIÈREMENT EN RAM (chargement par SWD/GDB).
  *

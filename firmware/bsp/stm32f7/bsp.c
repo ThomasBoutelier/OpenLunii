@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "bsp.h"
 
 uint32_t SystemCoreClock = OL_BSP_SYSCLK_HZ;

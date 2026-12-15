@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "ol_ui.h"
 
 const char *ol_screen_name(ol_screen_t s)

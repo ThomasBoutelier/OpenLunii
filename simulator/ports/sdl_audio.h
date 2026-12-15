@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef OL_SDL_AUDIO_H
 #define OL_SDL_AUDIO_H
 

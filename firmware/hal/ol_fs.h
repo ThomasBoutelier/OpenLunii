@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Port "système de fichiers" : interface minimale entre la logique
  * applicative et le stockage. Implémentations prévues :

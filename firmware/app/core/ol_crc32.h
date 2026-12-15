@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * CRC-32 IEEE 802.3 (polynôme réfléchi 0xEDB88320, init 0xFFFFFFFF,
  * XOR final 0xFFFFFFFF) — identique à zlib.crc32() en Python.

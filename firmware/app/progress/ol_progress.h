@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Persistance de la progression, résistante aux coupures d'alimentation.
  *

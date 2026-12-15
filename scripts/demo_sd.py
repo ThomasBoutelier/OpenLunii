@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Crée deux livres sonores avec couvertures pour essayer le simulateur."""
 import shutil
 import subprocess

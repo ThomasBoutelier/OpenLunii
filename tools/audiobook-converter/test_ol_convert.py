@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Tests de l'outil d'import. Les tests de bout en bout nécessitent ffmpeg ;
 s'il a été compilé, le simulateur valide en plus que le firmware accepte le
 résultat (contrat de format partagé Python <-> C)."""

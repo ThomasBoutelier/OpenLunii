@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "ol_gfx.h"
 
 #include "../../third_party/font8x8/font8x8_basic.h"

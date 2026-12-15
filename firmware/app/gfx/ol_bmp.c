@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "ol_bmp.h"
 
 static uint16_t ol_le16(const uint8_t *p)

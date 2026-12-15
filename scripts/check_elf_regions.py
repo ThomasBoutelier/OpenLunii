@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Garde-fou : vérifie que tous les segments chargeables (PT_LOAD) d'un ELF
 ont leur adresse PHYSIQUE (= adresse écrite par `load` dans GDB/OpenOCD)
 dans les plages autorisées.

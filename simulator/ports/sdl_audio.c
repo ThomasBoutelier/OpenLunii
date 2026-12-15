@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "sdl_audio.h"
 
 static int32_t ol_audio_read(void *ctx, uint8_t *buf, size_t len)

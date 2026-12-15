@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 # OpenLunii — build hôte (tests et simulateur).
 # Le firmware ARM est un projet CMake séparé : firmware/CMakeLists.txt
 # (voir le Makefile racine : `make test`, `make firmware`).

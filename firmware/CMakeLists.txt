@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 # OpenLunii — build cible STM32F730 (Lunii V2 pour commencer).
 #   cmake -S firmware -B build/firmware -G Ninja \
 #         -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake

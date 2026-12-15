@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Mini-framework de tests (aucune dépendance). Chaque fichier test_*.c est
  * un exécutable enregistré dans CTest.

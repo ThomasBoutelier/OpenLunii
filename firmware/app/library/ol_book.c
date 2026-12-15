@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "ol_book.h"
 
 bool ol_book_id_valid(const char *id)

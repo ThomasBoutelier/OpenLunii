@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "ol_pcm.h"
 
 void ol_pcm_downmix_stereo(const int16_t *in, int16_t *out, size_t frames)

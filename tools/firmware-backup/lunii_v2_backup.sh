@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
 # Sauvegarde NON DESTRUCTIVE des mémoires d'une Lunii V2 par SWD (OpenOCD).
 #
 # Ce script ne fait QUE des lectures :

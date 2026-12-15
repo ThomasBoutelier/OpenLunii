@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Traitement des entrées physiques, indépendant du matériel :
  *  - anti-rebond des boutons, détection appui court / appui long ;

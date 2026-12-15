@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "ol_crc32.h"
 
 /* Implémentation par demi-octet (table de 16 entrées) : compacte en flash,

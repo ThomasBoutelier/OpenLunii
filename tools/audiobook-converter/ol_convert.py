@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Importe un livre audio vers le format OpenLunii (carte SD).
 
 Entrées acceptées :

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
 # Charge et exécute un firmware OpenLunii EN RAM par SWD, sans écrire en flash.
 #
 # Étapes :

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * OpenLunii — firmware de bring-up pour Lunii V2.
  *

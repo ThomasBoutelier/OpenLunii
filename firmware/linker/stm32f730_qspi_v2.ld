@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * STM32F730 / Lunii V2 — image « fa.bin » exécutée depuis la QSPI (XIP).
  *

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Décodage MP3 en flux avec minimp3 (CC0), sans allocation dynamique.
  *

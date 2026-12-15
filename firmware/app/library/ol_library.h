@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Bibliothèque locale : inventaire des livres présents sous /audiobooks.
  * Un livre dont metadata.json est absent ou invalide est ignoré (et compté

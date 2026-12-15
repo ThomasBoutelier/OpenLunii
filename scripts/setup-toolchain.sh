@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
 # Installe la toolchain ARM GNU officielle dans .toolchain/ (local au projet,
 # hors Git), avec vérification SHA-256. Aucun sudo, aucune modification système.
 #

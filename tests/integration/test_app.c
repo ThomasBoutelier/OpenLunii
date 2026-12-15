@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Tests d'intégration de la logique applicative complète (bibliothèque +
  * lecteur + progression + UI), avec ports simulés. Inclut des coupures

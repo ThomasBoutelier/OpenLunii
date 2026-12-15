@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 # Sources de la logique applicative, partagées entre build hôte et cible.
 set(OL_APP_DIR ${CMAKE_CURRENT_LIST_DIR})
 set(OL_APP_SOURCES

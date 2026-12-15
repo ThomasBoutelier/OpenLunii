@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Faux OpenOCD/GDB pour tester les scripts sans matériel.
 
 Comportement piloté par la variable OL_FAKE_SCENARIO (JSON) :

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Lunii V2 (« Ma Fabrique à Histoires », PCB marqué 4MV02) — définitions
  * de carte.

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "audio/ol_pcm.h"
 #include "core/ol_common.h"
 #include "core/ol_crc32.h"

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /*
  * Machine à états du lecteur de livre audio, indépendante du matériel.
  *

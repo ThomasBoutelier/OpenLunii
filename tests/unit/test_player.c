@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "host_ports.h"
 #include "ol_test.h"
 #include "player/ol_player.h"
