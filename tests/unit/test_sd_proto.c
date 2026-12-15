@@ -242,7 +242,8 @@ OL_TEST(sd_csd_invalid_and_args)
 {
     ol_sd_csd_info_t info;
     OL_CHECK_EQ_INT(ol_sd_parse_csd(NULL, &info), OL_ERR_ARG);
-    OL_CHECK_EQ_INT(ol_sd_parse_csd((const uint8_t[]){0}, NULL), OL_ERR_ARG);
+    static const uint8_t csd_zero[16] = { 0 };
+    OL_CHECK_EQ_INT(ol_sd_parse_csd(csd_zero, NULL), OL_ERR_ARG);
 
     /* Reserved CSD structure version 2 (10b) */
     static const uint8_t csd_reserved[16] = { 0x80, 0x00 };
