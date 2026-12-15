@@ -18,7 +18,7 @@ pour la première fois.
 | Article | Usage | Indispensable | Ordre de prix |
 |---|---|---|---|
 | Sonde **ST-Link** (STLINK-V3MINIE officielle recommandée ; un clone ST-Link V2 fonctionne généralement) | SWD : sauvegarde, chargement en RAM, débogage | Oui | 5–20 € |
-| Adaptateur **USB-UART 3,3 V** (CP2102, FT232RL réglé sur 3,3 V, CH340 3,3 V) | console UART4 | Oui | 5–10 € |
+| Adaptateur **USB-UART 3,3 V** (CP2102, FT232RL réglé sur 3,3 V, CH340 3,3 V) | console UART4 | **Non avec un STLINK-V3MINIE** (port série virtuel intégré) ; oui avec un clone ST-Link V2 | 5–10 € |
 | Multimètre (continuité + tension) | identification des points de test | Oui | — |
 | Tournevis **Torx T6** (doc V3 ; à vérifier pour la V2), outils d'ouverture plastique | ouverture | Oui | 5–10 € |
 | Fils dupont femelle + **pinces de test fines** (grabbers) ou pointes à ressort | connexion aux pastilles sans souder | Oui | 10 € |
@@ -88,21 +88,68 @@ brancher.**
 
 ## 4. Câblage
 
+### 4.1 Avec un STLINK-V3MINIE (recommandé)
+
+Le STLINK-V3MINIE fournit à la fois le SWD et un **port série virtuel**
+(VCP) : pas besoin d'adaptateur USB-UART. Son connecteur est un
+**STDC14** (14 broches, pas de 1,27 mm) ; utiliser le câble plat fourni et
+une petite carte d'adaptation STDC14 → broches 2,54 mm, ou des fils fins
+soudés.
+
+Brochage STDC14 côté sonde (manuel ST UM2910, tableau du connecteur CN4 —
+**vérifier sur la révision du manuel en vigueur avant de câbler**) :
+
+| Broche STDC14 | Signal sonde | Relier à (Lunii V2) | Remarque |
+|---|---|---|---|
+| 3 | **T_VCC** (entrée) | **3V3 de la Lunii** | **Obligatoire** : référence des translateurs de niveau. La sonde **n'alimente pas** la cible. |
+| 4 | T_SWDIO | PA13 / SWDIO | |
+| 5, 7 | GND | GND | relier au moins une masse |
+| 6 | T_SWCLK | PA14 / SWCLK | |
+| 12 | T_NRST | NRST | **ne pas câbler au début** (la configuration utilise `reset_config none`) |
+| 13 | **T_VCP_RX** (sortie de la sonde) | **PA1 / UART4_RX** | la sonde émet vers la Lunii |
+| 14 | **T_VCP_TX** (entrée de la sonde) | **PA0 / UART4_TX** | la Lunii émet vers la sonde |
+| 1, 2, 8–11 | réservées / JTAG / SWO | rien | |
+
 ```
-ST-Link            Lunii V2                USB-UART (3,3 V)     Lunii V2
+STLINK-V3MINIE (STDC14)        Lunii V2
+ 3  T_VCC     <──────────────  3V3   (mesure, la sonde n'alimente rien)
+ 4  T_SWDIO   ───────────────  SWDIO (PA13)
+ 6  T_SWCLK   ───────────────  SWCLK (PA14)
+ 5  GND       ───────────────  GND
+13  T_VCP_RX  ───────────────> UART4_RX (PA1)
+14  T_VCP_TX  <─────────────── UART4_TX (PA0)
+```
+
+Points d'attention :
+- **Sans T_VCC, rien ne marche** : ni le SWD ni le port série (symptôme
+  connu : ligne TX de la sonde bloquée à 0 V). T_VCC se branche sur le 3V3
+  **mesuré** à l'étape 3, jamais sur la batterie ni sur le 5 V USB.
+- Les noms T_VCP_RX/T_VCP_TX sont donnés du point de vue **de la cible** :
+  T_VCP_RX va sur le RX de la Lunii, T_VCP_TX sur son TX. Si la console
+  reste muette, c'est la première chose à inverser.
+- Sur macOS le port série apparaît comme `/dev/tty.usbmodemXXXX`
+  (`ls /dev/tty.usbmodem*`).
+- Mettre à jour le firmware de la sonde avec STM32CubeProgrammer avant la
+  séance (opération sur la **sonde**, pas sur la Lunii).
+
+### 4.2 Avec un clone ST-Link V2 + adaptateur USB-UART
+
+```
+ST-Link V2         Lunii V2                USB-UART (3,3 V)     Lunii V2
 SWDIO  ─────────── SWDIO (PA13)            RX  ──────────────── TX (PA0)
 SWCLK  ─────────── SWCLK (PA14)            TX  ──────────────── RX (PA1)
 GND    ─────────── GND                     GND ──────────────── GND
-3V3/VAPP : NE PAS CÂBLER (ou en mode « référence » seulement, selon la sonde)
+3,3V : NE PAS CÂBLER (sur ces clones, la broche 3,3 V est une sortie)
 ```
 
-La Lunii est alimentée par sa batterie (ou son USB). Fils courts (< 15 cm).
+Dans les deux cas, la Lunii est alimentée par sa batterie (ou son USB).
+Fils courts (< 15 cm).
 
 ## 5. Console du firmware d'origine (lecture seule)
 
 ```sh
-ls /dev/tty.usbserial* /dev/tty.SLAB* 2>/dev/null
-screen /dev/tty.usbserial-XXXX 115200       # quitter : Ctrl-A puis K
+ls /dev/tty.usbmodem* /dev/tty.usbserial* /dev/tty.SLAB* 2>/dev/null
+screen /dev/tty.usbmodemXXXX 115200       # quitter : Ctrl-A puis K
 ```
 
 Allumer la Lunii : le bootloader V2 affiche notamment « Lunii bootloader »,
