@@ -70,3 +70,9 @@ bench-run: firmware
 BENCH_NAME = $(if $(NAME),$(NAME),v2-bench)
 bench-identify bench-console bench-report:
 	python3 tools/bench/session.py --name "$(BENCH_NAME)" $(patsubst bench-%,%,$@)
+
+# Audiobookshelf integration tests against a real server in Docker (opt-in).
+#   OL_DOCKER_CONTEXT=desktop-linux make test-abs
+.PHONY: test-abs
+test-abs: host
+	python3 tests/abs/run_abs_it.py --bin $(HOST_DIR)/openlunii_abs_it

@@ -76,6 +76,7 @@ Dernière mise à jour : 2026-12-15 (fin de l'itération 2).
 
 ## Phases 4–5
 
-🧪 Portable Audiobookshelf catalogue, resumable downloads and offline progress replay (host simulation and ARM compilation).
+- 🧪 Portable Audiobookshelf catalogue, resumable downloads and offline progress replay (host simulation and ARM compilation).
+- 🧪 Audiobookshelf integration test suite against a real Docker container (Audiobookshelf 2.39.0) with POSIX blocking TCP transport, API key lifecycle, download resumption, progress sync, and offline queue replay under network faults.
 
 ⏳ Audiobookshelf integration with a live server and V3 transport, profiles, offline-first application integration, Bluetooth, OTA and V1.

@@ -97,3 +97,56 @@ Allocate the client and queue in long-lived service storage. A socket port
 must also budget its raw request and transport buffers. These are compile-time
 object sizes; target stack high-water usage and transport buffers still need
 measurement when the V3 port is integrated.
+
+## Integration tests
+
+An automated integration suite exercises the portable client code against a real
+Audiobookshelf instance running inside a Docker container:
+
+- **Server version**: Audiobookshelf 2.39.0 pinned by digest
+  (`ghcr.io/advplyr/audiobookshelf@sha256:2a75a62a6f03133ec03a9464f925269fb97c9ccc2d044a469641d79297cf10ed`).
+- **Prerequisites**: Docker and FFmpeg installed on the host. The suite is opt-in
+  and separate from standard offline unit tests:
+  ```sh
+  make test-abs
+  ```
+  Set `OL_DOCKER_CONTEXT` in the environment if a non-default Docker context is required.
+
+### Covered scenarios
+
+1. **POSIX socket transport (`simulator/ports/posix_net.c`)**:
+   Blocking TCP transport with socket-level connection and read timeouts (`SO_RCVTIMEO` / `SO_SNDTIMEO`).
+2. **Authentication and headless API keys**:
+   Server initialisation, root login, creation of headless API keys. Verification of
+   valid authentication, rejected invalid keys, and expiration detection (mapping HTTP
+   401/403 to `OL_ERR_AUTH`).
+3. **Catalogue and media exploration**:
+   Discovery of libraries (`book` and `podcast`), book details (2 audio files with
+   chapter markers), and podcast details (3 episodes with unique IDs).
+4. **File download and HTTP Range resumption**:
+   Full file download verified bit-for-bit against the source audio file. Interrupted
+   download (simulated interruption via `--max-bytes`), followed by resume using
+   `Range: bytes=N-`, verifying byte-identical integrity.
+5. **Progress tracking**:
+   Bidirectional sync (`progress-put` and `progress-get`) for books and podcast episodes.
+6. **Offline persistence and queue replay**:
+   Enqueuing progress into dual-slot durable storage (`/progress.a` and `.b`),
+   testing network suspension via `docker pause`, verifying queued retention during
+   outage, and draining queue updates on `docker unpause`.
+7. **Network error classification**:
+   Distinct status codes for connection refused (`OL_ERR_COMM`), timeout
+   (`OL_ERR_TIMEOUT`), truncated framing (`OL_ERR_FORMAT`), and auth errors (`OL_ERR_AUTH`).
+
+
+### Findings against the real server (2026-12-15, Audiobookshelf 2.39.0)
+
+- `POST /init` answers plain text (`OK`), not JSON.
+- Audiobookshelf may mark a book **finished by itself** (and reset `currentTime` to 0) when an
+  update leaves very little time remaining; with a 2 s test duration, a position of 1.6 s was
+  stored as finished. Tests use realistic durations; the client must not assume that a PATCH
+  is stored verbatim and should re-read progress after sync when it matters.
+- Podcast episode progress uses `/api/me/progress/<itemId>/<episodeId>` and works as expected.
+- Expired or invalid API keys answer 401: the client reports `OL_ERR_AUTH` via `ol_abs_status()`.
+- A bug in the test driver (episode id detection by first character; UUIDs may start with a
+  digit) made the episode test flaky; fixed by checking the whole argument. Five consecutive
+  full runs passed (27 checks each).
