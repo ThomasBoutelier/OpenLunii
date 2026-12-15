@@ -1,0 +1,37 @@
+# Compilation
+/build/
+*.o
+*.obj
+*.elf
+*.map
+compile_commands.json
+
+# Toolchain locale (scripts/setup-toolchain.sh)
+/.toolchain/
+
+# Dépôts de référence clonés (non redistribués ; voir docs/reverse-engineering/references.md)
+/references/
+
+# Sauvegardes et dumps d'appareils : données propres à chaque appareil
+# (numéro de série, clés), JAMAIS dans Git.
+/backups/
+*.dump
+fa.bin
+*.fa.bin
+lunii*_main.bin
+lunii*_backup.bin
+
+# Secrets et configuration locale
+.env
+*.secret
+secrets/
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Divers
+.DS_Store
+*.swp

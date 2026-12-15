@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Récupère les dépendances tierces vendorisées dans firmware/third_party/,
+# à des révisions épinglées. Le résultat est commité dans Git (builds
+# reproductibles hors ligne) ; ce script sert à les mettre à jour de façon
+# traçable. Les licences sont copiées avec chaque dépendance.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TP="$ROOT/firmware/third_party"
+
+# dépôt | révision (commit) | licence
+CMSIS_DEVICE_F7_REV="b01bc43ffe13fc8fb12cd9a4bb342fd021b80524"   # tag v1.2.9, Apache-2.0
+CMSIS_5_REV="55b19837f5703e418ca37894d5745b1dc05e4c91"           # HEAD develop (5.9.x), Apache-2.0
+JSMN_REV="25647e692c7906b96ffd2b05ca54c097948e879c"              # MIT
+MINIMP3_REV="eeac2cfdd459f29581132419f870c55cb76c1ddc"           # CC0-1.0
+
+raw() { curl -fsSL "https://raw.githubusercontent.com/$1/$2/$3" -o "$4"; }
+
+mkdir -p "$TP/cmsis_device_f7/Include" "$TP/cmsis_device_f7/Source" \
+         "$TP/cmsis_core/Include" "$TP/jsmn" "$TP/minimp3"
+
+r=STMicroelectronics/cmsis_device_f7
+for f in stm32f730xx.h stm32f7xx.h system_stm32f7xx.h; do
+  raw $r $CMSIS_DEVICE_F7_REV "Include/$f" "$TP/cmsis_device_f7/Include/$f"
+done
+raw $r $CMSIS_DEVICE_F7_REV "Source/Templates/gcc/startup_stm32f730xx.s" \
+    "$TP/cmsis_device_f7/Source/startup_stm32f730xx.s"
+raw $r $CMSIS_DEVICE_F7_REV "LICENSE.md" "$TP/cmsis_device_f7/LICENSE.md"
+
+r=ARM-software/CMSIS_5
+for f in core_cm7.h cmsis_compiler.h cmsis_gcc.h cmsis_version.h mpu_armv7.h cachel1_armv7.h; do
+  raw $r $CMSIS_5_REV "CMSIS/Core/Include/$f" "$TP/cmsis_core/Include/$f"
+done
+raw $r $CMSIS_5_REV "LICENSE.txt" "$TP/cmsis_core/LICENSE.txt"
+
+raw zserge/jsmn $JSMN_REV "jsmn.h" "$TP/jsmn/jsmn.h"
+raw zserge/jsmn $JSMN_REV "LICENSE" "$TP/jsmn/LICENSE"
+
+raw lieff/minimp3 $MINIMP3_REV "minimp3.h" "$TP/minimp3/minimp3.h"
+raw lieff/minimp3 $MINIMP3_REV "LICENSE" "$TP/minimp3/LICENSE"
+
+cat > "$TP/VERSIONS.md" <<EOF
+# Dépendances tierces vendorisées
+
+Générées par \`scripts/fetch-third-party.sh\`. Ne pas modifier à la main.
+
+| Dépendance | Source | Révision | Licence |
+|---|---|---|---|
+| cmsis_device_f7 | https://github.com/STMicroelectronics/cmsis_device_f7 | \`$CMSIS_DEVICE_F7_REV\` (v1.2.9) | Apache-2.0 |
+| cmsis_core | https://github.com/ARM-software/CMSIS_5 | \`$CMSIS_5_REV\` | Apache-2.0 |
+| jsmn | https://github.com/zserge/jsmn | \`$JSMN_REV\` | MIT |
+| minimp3 | https://github.com/lieff/minimp3 | \`$MINIMP3_REV\` | CC0-1.0 |
+EOF
+echo "OK"

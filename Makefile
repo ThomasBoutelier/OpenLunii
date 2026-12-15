@@ -1,0 +1,52 @@
+# OpenLunii — commandes de développement.
+# `make help` pour la liste. Aucune cible ne programme ni n'efface un appareil.
+
+BUILD      ?= build
+HOST_DIR   := $(BUILD)/host
+FW_DIR     := $(BUILD)/firmware
+GENERATOR  ?= Ninja
+
+.PHONY: help toolchain third-party test host firmware sim run-ram backup clean distclean
+
+help:
+	@echo "make toolchain    installe arm-none-eabi-gcc dans .toolchain/ (sans sudo)"
+	@echo "make test         compile et lance tous les tests hôte (C + Python)"
+	@echo "make firmware     compile les firmwares STM32 (bring-up V2)"
+	@echo "make sim SD=dir   lance le simulateur terminal sur une racine de carte SD"
+	@echo "make run-ram      charge le bring-up V2 EN RAM par SWD (aucune écriture flash)"
+	@echo "make backup NAME=nom  sauvegarde en lecture seule d'une Lunii V2 (SWD)"
+	@echo "make clean        supprime $(BUILD)/"
+
+toolchain:
+	scripts/setup-toolchain.sh
+
+third-party:
+	scripts/fetch-third-party.sh
+
+host:
+	cmake -S . -B $(HOST_DIR) -G $(GENERATOR) -DCMAKE_BUILD_TYPE=Debug
+	cmake --build $(HOST_DIR)
+
+test: host
+	ctest --test-dir $(HOST_DIR) --output-on-failure
+
+firmware:
+	cmake -S firmware -B $(FW_DIR) -G $(GENERATOR) -DCMAKE_TOOLCHAIN_FILE=$(CURDIR)/cmake/arm-none-eabi.cmake
+	cmake --build $(FW_DIR)
+
+SD ?= tests/fixtures/sdcard
+sim: host
+	$(HOST_DIR)/openlunii_sim $(SD)
+
+run-ram: firmware
+	tools/firmware-flash/run-in-ram.sh $(FW_DIR)/lunii-v2-bringup-ram.elf
+
+backup:
+	@test -n "$(NAME)" || (echo "usage : make backup NAME=v2-salon" && exit 2)
+	tools/firmware-backup/lunii_v2_backup.sh $(NAME)
+
+clean:
+	rm -rf $(BUILD)
+
+distclean: clean
+	rm -rf .toolchain

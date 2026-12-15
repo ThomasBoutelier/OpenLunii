@@ -1,0 +1,32 @@
+# CI : tests hôte (C avec ASan/UBSan + Python) et compilation des firmwares.
+# Inactive tant que le dépôt n'est pas publié (aucune publication sans
+# autorisation explicite du mainteneur).
+name: ci
+on: [push, pull_request]
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build ffmpeg
+      - run: make test
+
+  firmware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .toolchain
+          key: arm-gnu-toolchain-14.3.rel1-${{ runner.os }}
+      - run: sudo apt-get install -y ninja-build
+      - run: make toolchain
+      - run: make firmware
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            build/firmware/*.elf
+            build/firmware/*.bin
+            build/firmware/*.map
