@@ -121,6 +121,10 @@ Details, commands and limits: [experiments-v3.md](experiments-v3.md).
 | H8 | A writable mount on a Mac leaves traces | `.fseventsd`, `.Spotlight-V100`, `._.pi` present (dated 2025, before this study) | EXP |
 | H9 | The device downloads firmware updates by itself | yes, during Wi-Fi synchronisation (Notice); how it is applied given "USB plugged only" (R2) is INC | DOC / INC |
 | H10 | A user recovery or unlock mode is documented | not in the official manual | DOC (absence) |
+| H11 | USB mode can be entered on hot-plug or while switched off | invalidated: only at boot with the cable plugged; switched off = charging only | EXP |
+| H12 | The bootloader enumerates on USB | not observed: nothing enumerates before the main firmware's "USB" screen (≈ 14 s after power-on) | EXP (watcher resolution) |
+| H13 | `.md` holds the running firmware version | yes on `v3-a`: string "3.1.5" at 0x02, same as the "About" screen | EXP |
+| H14 | The storage is reliably readable over USB | no on `v3-a`: read stalls and USB resets under sustained reads, at varying places; cause INC (hub, cable, SD card or firmware) | EXP |
 
 Pending experiments, which need the maintainer: [experiments-v3.md §Next](experiments-v3.md#next-experiments).
 
