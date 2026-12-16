@@ -59,6 +59,25 @@ static void test_detection_disabled_until_validated(void)
 #endif
 }
 
+static void test_check_full_matrix(void)
+{
+    /* Every profile against every strap combination: OK exactly once. */
+    static const uint32_t combos[] = {0, PD(3), PD(4), PD(3) | PD(4)};
+    for (unsigned i = 0; i < ol_v3_profile_count(); i++) {
+        const ol_v3_profile_t *p = ol_v3_profile_at(i);
+        unsigned accepted = 0;
+        for (unsigned c = 0; c < 4u; c++) {
+            uint32_t idr = combos[c];
+            bool match = p->amp == ((idr & PD(3)) ? OL_V3_AMP_MAX9792 : OL_V3_AMP_PAM8019) &&
+                         p->charger == ((idr & PD(4)) ? OL_V3_CHARGER_BQ25170 : OL_V3_CHARGER_MCP73833);
+            int rc = ol_v3_profile_check(p, straps(idr));
+            OL_CHECK(rc == (match ? OL_OK : OL_ERR_STATE));
+            accepted += rc == OL_OK;
+        }
+        OL_CHECK(accepted == 1u);
+    }
+}
+
 static void test_check_refuses_mismatch(void)
 {
     const ol_v3_profile_t *pam = ol_v3_profile_find("v3-pam8019-mcp73833");
@@ -80,6 +99,7 @@ static void test_revision_bits(void)
 int main(void)
 {
     return OL_RUN(test_table_is_consistent, test_suggest_follows_straps,
-                  test_detection_disabled_until_validated, test_check_refuses_mismatch,
+                  test_detection_disabled_until_validated, test_check_full_matrix,
+                  test_check_refuses_mismatch,
                   test_revision_bits);
 }
