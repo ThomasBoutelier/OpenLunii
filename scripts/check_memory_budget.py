@@ -30,8 +30,8 @@ def measure(headers, link_map, budget):
         if memsz:
             account(vma, memsz)
         if filesz:
-            if account(lma, filesz) != "QSPI":
-                raise ValueError("load image outside QSPI")
+            if account(lma, filesz) not in budget["load_regions"]:
+                raise ValueError(f"load image outside {budget['load_regions']}")
             backed.append((vma, vma + filesz))
     if not backed:
         raise ValueError("missing file-backed LOAD segments")

@@ -11,9 +11,9 @@
  *   PC1:  PAUSE button (active low)
  *   PC13: OK button (active low)
  *   PD10..PD13: 10-position absolute rotary wheel
- *   PA7:  Headphone jack detect (1 = inserted, pull-up)
- *   PA10: USB presence detect (0 = connected)
- *   PD0..PD3: Hardware PCB revision (pull-down)
+ *   PA7:  Jack (analog ADC2_IN7 on V3: the digital level is indicative only)
+ *   PB13: USB presence detect (1 = connected, V3)
+ *   PD0/PD1 revision, PD3 amplifier and PD4 charger straps (ol_v3_profile.h)
  */
 #include <stdarg.h>
 #include <stdio.h>
@@ -63,22 +63,20 @@ static void gpio_inputs_init(void)
     ol_gpio_input(GPIOD, 12, OL_PULL_NONE);
     ol_gpio_input(GPIOD, 13, OL_PULL_NONE);
 
-    /* Jack: PA7, internal pull-up (1 = inserted) */
-    ol_gpio_input(GPIOA, 7, OL_PULL_UP);
+    /* Jack: PA7 is an analog input on V3; read passively, no pull. */
+    ol_gpio_input(GPIOA, 7, OL_PULL_NONE);
 
-    /* USB: PA10, active low (0 = connected) */
-    ol_gpio_input(GPIOA, 10, OL_PULL_UP);
-
-    /* Hardware revision: PD0..PD3, pull-down */
-    ol_gpio_input(GPIOD, 0, OL_PULL_DOWN);
-    ol_gpio_input(GPIOD, 1, OL_PULL_DOWN);
-    ol_gpio_input(GPIOD, 2, OL_PULL_DOWN);
-    ol_gpio_input(GPIOD, 3, OL_PULL_DOWN);
+    /* USB: PB13, active high on V3, no pull. */
+    ol_gpio_input(GPIOB, 13, OL_PULL_NONE);
 }
 
-static uint8_t read_hw_version(void)
+static void print_profile(void)
 {
-    return (uint8_t)(GPIOD->IDR & 0x0Fu);
+    ol_board_profile_t prof;
+    char line[200];
+    int rc = ol_board_profile_resolve(&prof);
+    ol_board_profile_describe(&prof, line, sizeof line);
+    con_printf("%s: %s\n", rc == OL_OK ? "PASS" : "INFO", line);
 }
 
 static bool read_jack(void)
@@ -88,7 +86,7 @@ static bool read_jack(void)
 
 static bool read_usb(void)
 {
-    return (GPIOA->IDR & (1u << 10)) == 0;
+    return (GPIOB->IDR & (1u << 13)) != 0;
 }
 
 static uint8_t read_raw_buttons(void)
@@ -103,13 +101,13 @@ static uint8_t read_raw_buttons(void)
 static void print_snapshot(void)
 {
     con_printf("--- Snapshot / État instantané ---\n");
-    con_printf("  HW Revision / Révision : 0x%X\n", (unsigned)read_hw_version());
+    print_profile();
     con_printf("  PA2 (HOME)   : %u\n", (unsigned)((GPIOA->IDR >> 2) & 1u));
     con_printf("  PC1 (PAUSE)  : %u\n", (unsigned)((GPIOC->IDR >> 1) & 1u));
     con_printf("  PC13 (OK)    : %u\n", (unsigned)((GPIOC->IDR >> 13) & 1u));
     con_printf("  PA7 (JACK)   : %u (%s)\n", (unsigned)((GPIOA->IDR >> 7) & 1u),
                read_jack() ? "INSERTED / INSÉRÉ" : "REMOVED / RETIRÉ");
-    con_printf("  PA10 (USB)   : %u (%s)\n", (unsigned)((GPIOA->IDR >> 10) & 1u),
+    con_printf("  PB13 (USB)   : %u (%s)\n", (unsigned)((GPIOB->IDR >> 13) & 1u),
                read_usb() ? "CONNECTED / BRANCHÉ" : "UNPLUGGED / DÉBRANCHÉ");
     uint8_t code = ol_wheel_code_from_gpiod(GPIOD->IDR);
     con_printf("  Wheel / Molette (PD10..13) : code %u\n", (unsigned)code);
@@ -126,11 +124,9 @@ int main(void)
     con_printf("=== OpenLunii — DIAGNOSTIC ENTRÉES / INPUT DIAGNOSTIC ===\n");
     con_printf("=======================================================\n");
     con_printf("Compiled / Compilé le " __DATE__ " " __TIME__ "\n");
-    con_printf("Target: Lunii V2 (STM32F730) in RAM\n");
+    con_printf("Target: Lunii V3 (STM32F730) in RAM\n");
 
-    uint8_t hw_ver = read_hw_version();
-    con_printf("PASS: HW Version read: 0x%02X (%u) / SUCCÈS : Version matérielle lue : 0x%02X (%u)\n",
-               (unsigned)hw_ver, (unsigned)hw_ver, (unsigned)hw_ver, (unsigned)hw_ver);
+    print_profile();
 
     bool last_jack = read_jack();
     bool last_usb = read_usb();
@@ -219,11 +215,11 @@ int main(void)
         bool cur_usb = read_usb();
         if (cur_usb != last_usb) {
             last_usb = cur_usb;
-            con_printf("[%7lu ms] PASS: USB %s / SUCCÈS : USB %s (PA10=%u)\n",
+            con_printf("[%7lu ms] PASS: USB %s / SUCCÈS : USB %s (PB13=%u)\n",
                        (unsigned long)now,
                        cur_usb ? "CONNECTED" : "UNPLUGGED",
                        cur_usb ? "BRANCHÉ" : "DÉBRANCHÉ",
-                       (unsigned)((GPIOA->IDR >> 10) & 1u));
+                       (unsigned)((GPIOB->IDR >> 13) & 1u));
         }
 
         /* 5. Console commands */

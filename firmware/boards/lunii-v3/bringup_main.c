@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /*
- * OpenLunii — firmware de bring-up pour Lunii V2.
+ * OpenLunii — firmware de bring-up pour Lunii V3.
  *
  * Objectif : premier code personnel exécuté sur la Lunii, SANS rien écrire
  * en flash (chargé en RAM par SWD, voir docs/development/first-hardware-steps.md).
@@ -66,8 +66,13 @@ static void print_identity(void)
     uint32_t rdp = (optcr >> 8) & 0xFFu;
     uint32_t csr = RCC->CSR;
 
-    con_printf("\n\n=== OpenLunii bring-up V2 (exécution en RAM) ===\n");
+    con_printf("\n\n=== OpenLunii bring-up V3 (exécution en RAM) ===\n");
     con_printf("compilé le " __DATE__ " " __TIME__ "\n");
+    ol_board_profile_t prof;
+    char line[200];
+    (void)ol_board_profile_resolve(&prof);
+    ol_board_profile_describe(&prof, line, sizeof line);
+    con_printf("%s\n", line);
     con_printf("DBGMCU IDCODE : 0x%08lx (DEV_ID 0x%03lx, REV 0x%04lx ; F72x/F73x attendu : 0x452)\n",
          (unsigned long)idcode, (unsigned long)(idcode & 0xFFFu), (unsigned long)(idcode >> 16));
     con_printf("UID : %08lx %08lx %08lx\n", (unsigned long)uid[0], (unsigned long)uid[1],
@@ -87,6 +92,9 @@ static uint16_t protected_mask(unsigned port_idx)
     case 0: return OL_BOARD_PROTECTED_A;
     case 1: return OL_BOARD_PROTECTED_B;
     case 2: return OL_BOARD_PROTECTED_C;
+    case 3: return OL_BOARD_PROTECTED_D;
+    case 4: return OL_BOARD_PROTECTED_E;
+    case 5: return OL_BOARD_PROTECTED_F;
     default: return 0;
     }
 }
