@@ -1,0 +1,64 @@
+# Installing OpenLunii on a Lunii V3
+
+**There is no installation procedure today.** OpenLunii runs on a V3 only
+from RAM, loaded over SWD by a developer with an opened device (milestone 1,
+[first-session.md](../development/first-session.md)); a reset or power cycle
+brings the official firmware back. A fully software installation, usable by
+the general public, is a major goal of the project (milestone 3,
+[ADR 0014](../decisions/0014-v3-only-active-target.md)), not a promise: it may
+turn out to be impossible without the manufacturer's keys.
+
+This page frames the research. Nothing here may be implemented in the
+application firmware before a method is validated.
+
+## Separate concerns
+
+| Concern | What it is | Where it lives |
+|---|---|---|
+| Application firmware | OpenLunii itself (`firmware/`), independent of how it gets onto a device | `firmware/` |
+| Boot components | any custom stage that would let unsigned code start; none exists | not created |
+| Distribution format | how an OpenLunii image is packaged for an installer; undefined until a method exists | not created |
+| Installer | puts the image on a device and makes it start | not created (`tools/installer/` when real) |
+| Backup | saves what is needed to go back; under RDP 1 the internal flash is unreadable | not created (V2 tool removed, see legacy) |
+| Recovery | brings a device back to the official firmware | not created (`tools/recovery/` when real) |
+| Diagnostics | bench tools and RAM diagnostics for developers | `tools/bench/`, `tools/firmware-flash/run-in-ram.sh` |
+
+Three different things must never be confused:
+
+1. **Transfer**: copying bytes onto the device (SD card file, USB mass
+   storage, Wi-Fi download). Easy, and proves nothing.
+2. **Programming**: the bootloader or an updater writing those bytes into
+   QSPI or internal flash. The official V3 bootloader does this only for
+   images it accepts.
+3. **Authorisation to execute**: the bootloader deciding to jump to the
+   image. On the V3 this requires a valid SHA-256 + ECDSA secp256r1
+   signature (DOC, R2). This is the real barrier.
+
+## Known V3 facts (statuses per docs/hardware/README.md)
+
+| Fact | Status | Source |
+|---|---|---|
+| RDP level 1: the debugger cannot read internal flash; RDP 1 → 0 mass-erases it, including device keys and serial | DOC | R2, RM0431 |
+| Main firmware checked by SHA-256 + ECDSA secp256r1 before execution | DOC | R2 ANALYSIS_v3 |
+| Firmware updates (`fa.bin`) are AES-CBC encrypted with a per-device key | DOC | R2 |
+| No anti-rollback of firmware versions | DOC | R2 |
+| Backup image at QSPI offset 0x100000, used by the bootloader on failure | DOC-D | bootloader 3.0 |
+| The bootloader still tests PA10 for USB presence; the main firmware uses PB13 | DOC-D | firmware 3.1.2 |
+| A bootloader without signature check exists (R2 author), unpublished; installing it erases the device data | DOC | R2 |
+
+## Research tracks (none validated)
+
+| Track | Question to answer | Status |
+|---|---|---|
+| USB (official updater, mass storage) | Which commands or files does the official application send? Can anything reach execution without a signature? | not started |
+| SD card (`fa.bin`, backup image) | Does the bootloader accept anything unsigned from the SD or the backup slot? Does the missing anti-rollback open a path with an older signed firmware? | not started |
+| Wi-Fi / OTA (ESP32) | How are OTA updates fetched and verified? Is the ESP32 firmware (ESP-AT) itself a path? | not started |
+| Official recovery | What does the manufacturer's recovery do, and what does it restore? | not started |
+| Signed-firmware behaviour | Can an official signed firmware be made to load our code (file formats, parsers)? | not started; legal review needed first |
+| Bootloader replacement on `v3-a` | Learning only (requires disassembly, destroys device data): ADR 0014 point 8 conditions | not started |
+
+Rules for every track (AGENTS.md, ADR 0013/0014): read-only first; no tool
+triggers a flash write, an erase, an RDP or option-byte change, or an ESP32
+eFuse write; any irreversible step is a written procedure with the
+maintainer's explicit go, on `v3-a` only; no Lunii firmware, key or dump is
+ever committed or published.

@@ -1,5 +1,8 @@
 # Architecture logicielle
 
+Cible matérielle active : Lunii V3 seulement ([ADR 0014](../decisions/0014-v3-only-active-target.md)).
+Évolution proposée et correspondance avec l'arborescence : [target-architecture.md](target-architecture.md).
+
 ## Couches
 
 ```
@@ -14,23 +17,26 @@
 │   ol_audio_port_t (player), ol_slot_store_t (progress)         │
 ├──────────────────────────────┬────────────────────────────────┤
 │ Cible STM32                  │ Hôte (tests, simulateur)        │
-│ firmware/drivers/ (à venir : │ simulator/ports/host_ports.c    │
-│  SD/FatFs, DAC, écran SPI,   │  FS POSIX, stockage A/B mémoire │
-│  boutons, ADC, UART)         │  avec coupure simulée, audio    │
-│ firmware/bsp/stm32f7/        │  simulé                         │
+│ firmware/drivers/stm32f7/    │ simulator/ports/host_ports.c    │
+│  (SD/FatFs, DAC, écran SPI,  │  FS POSIX, stockage A/B mémoire │
+│  ampli, horloges)            │  avec coupure simulée, audio    │
+│ firmware/bsp/stm32f7/        │  simulé, réseau POSIX/simulé    │
 │  (registres CMSIS)           │                                 │
-│ firmware/boards/lunii-vX/    │                                 │
-│  (brochage, main)            │                                 │
+│ firmware/boards/lunii-v3/    │                                 │
+│  (brochage, profils par      │                                 │
+│  révision, main)             │                                 │
 └──────────────────────────────┴────────────────────────────────┘
-esp32/ (phase 3-4) : réseau, Audiobookshelf ; dialogue avec le STM32
-via shared/protocol/ (à définir, docs/protocols/stm32-esp32.md).
+ESP32 (V3) : firmware ESP-AT d'origine conservé ; transport SDIO sur
+SDMMC1, protocole ESP-AT et service réseau derrière ol_net.h, à écrire
+(ADR 0009, docs/protocols/stm32-esp32.md, target-architecture.md).
 ```
 
 Règles :
 - `firmware/app/` n'inclut **jamais** d'en-tête CMSIS/HAL/FatFs.
 - Aucune allocation dynamique ; tailles bornées par `core/ol_common.h`.
-- Toute différence entre générations vit dans `firmware/boards/` (brochage)
-  ou dans un pilote ; la logique applicative est commune.
+- Toute différence entre révisions matérielles vit dans `firmware/boards/`
+  (brochage, table de profils `ol_v3_profile`) ou dans un pilote ; la logique
+  applicative est commune.
 - Chaque port a une implémentation desktop pour les tests.
 
 ## Application lifecycle (ADR 0010, step 1)

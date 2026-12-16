@@ -20,22 +20,36 @@ Format : symptôme → cause → solution, avec date.
   système d'une bibliothèque statique ne sont pas retenus ; le BSP est une
   bibliothèque `OBJECT` (2026-12-15).
 
-## Bench diagnostics
+## Diagnostics de banc V3
 
-Run `make bench-report NAME=v2-a` for the latest session. To inspect individual files offline, use
-`python3 tools/bench/diagnose.py --log identify.log --probe identity.json --console console.log --after-run --csv gpio.csv`.
-Use `--after-run` only for a capture covering a RAM launch. Use repeated `--log` arguments for OpenOCD and backup transcripts.
+Lancer `make bench-report NAME=v3-a` pour la dernière séance. Pour
+inspecter des fichiers hors ligne :
 
-| Evidence | First check |
-| --- | --- |
-| `open failed` or `no device found` | Inspect probe USB connection, driver and permissions. |
-| `init mode failed` or `DAP transaction stalled` | Check target power, shared ground and SWD contacts. Reduce adapter speed on retry. |
-| Target voltage warning or reading below 2.7 V | Check battery and measure target 3V3 relative to GND. |
-| Unexpected DEV_ID or RDP | Stop. Check the board model and the identity log. Leave protection settings alone. |
-| Halt timeout or previous state query failure | Check power and SWD stability. Wake the storyteller if asleep. |
-| Empty or garbled UART output | Check crossed TX/RX, common ground and 115200 baud. Supply repeated traffic when testing autobaud. |
-| Missing OpenLunii banner after RAM launch | Inspect the ELF and loader logs, IWDG mode and PA0/PA1 connections. Compare the time of any stock boot messages with launch time. |
-| QSPI unmapped | Let the original firmware reach the home screen and repeat read-only identification without reset. |
-| Backup marked INCOMPLETE | Inspect both pass logs and the manifest. Treat the backup as unusable for restoration. |
+```sh
+python3 tools/bench/diagnose.py --log identify.log --probe identity.json --console console.log --after-run --csv gpio.csv
+```
 
-See the [first-session checklist](../development/bench-checklist.md) for wiring and capture order.
+Utiliser `--after-run` uniquement pour une capture couvrant un lancement
+RAM. Répéter `--log` pour plusieurs journaux OpenOCD. Les outils appliquent
+exclusivement la politique V3 : RDP 1 requis, RAM uniquement, confirmation
+`v3:<nom>`. Aucun outil de sauvegarde V3 n’est disponible. Aucun firmware
+OpenLunii n’a encore tourné sur appareil ; les diagnostics matériels
+ci-dessous sont des vérifications à effectuer, pas des pannes déjà observées.
+
+| Indice | Première vérification |
+|---|---|
+| `open failed` ou `no device found` | Connexion USB de la sonde, pilote et permissions. |
+| `init mode failed` ou `DAP transaction stalled` | Alimentation, masse commune et contacts SWD ; réduire la vitesse de la sonde. |
+| Avertissement de tension ou mesure sous 2,7 V | Vérifier la batterie et mesurer 3V3 par rapport à GND. Sur STLINK-V3MINIE, T_VCC va sur **3V3, jamais VBAT ni 5 V USB**. |
+| DEV_ID inattendu, FLASH_OPTCR illisible, RDP 0 ou 2 | **S’arrêter**. Vérifier modèle et journal d’identification. Ne modifier ni RDP ni les option bytes ; aucune écriture/aucun effacement flash. |
+| Taille de flash illisible | Tolérée sous RDP 1 ; si lisible, elle doit être 64 Kio. Un autre refus ne doit pas être ignoré. |
+| Délai d’arrêt du cœur dépassé | Vérifier alimentation et stabilité SWD. `reset halt` sous RDP 1 reste HYP (ADR 0013) ; ne pas essayer de déprotéger l’appareil. |
+| UART vide ou illisible | Vérifier PA0/PA1, masse et 115200 bauds ; fournir du trafic répété pour l’autobaud. UART4 reste non localisée sur `v3-a` ; ne pas connecter de points incertains. |
+| Bannière absente après lancement RAM | Examiner ELF et journaux du chargeur, IWDG et câblage UART. Comparer les messages d’origine à l’heure du lancement. Un arrêt après bannière peut venir des lectures UID/taille sous RDP 1 (HYP, ADR 0013). Sans UART, suivre l’essai `diag-lcd` de la première séance. |
+| Profil refusé par `diag-audio` ou `diag-mp3` | Conserver la ligne `profile:` du bring-up : profil choisi, PD3/PD4 et stabilité. Vérifier le choix explicite CMake `-DOL_V3_PROFILE=<nom>` ([configuration](../development/toolchain.md)) ; défaut `none` (refus systématique tant qu’aucun profil n’est choisi). Les straps vérifient ce choix, sans détection automatique. Ne pas contourner le refus sur désaccord, straps instables ou profil MAX9792 sans séquence disponible. |
+| QSPI non mappée | Information uniquement : la lecture QSPI sous RDP 1 reste une question ouverte (ADR 0013), sans effet sur l’autorisation RAM. Ne pas écrire ni effacer. |
+
+Voir la [liste de contrôle](../development/bench-checklist.md), la
+[première séance](../development/first-session.md), les
+[limites de sauvegarde](../development/backup-restore.md) et la
+[compatibilité V3](../hardware/lunii-v3/compatibility.md).
