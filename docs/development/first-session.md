@@ -1,6 +1,9 @@
 # Première séance matérielle V3 : de la Lunii fermée au premier firmware en RAM
 
-Procédure minimale, à suivre dans l'ordre. Chaque étape indique la
+Pour la première preuve, suivre le [guide du banc V3](v3-bench-readiness.md)
+avec le programme [hello en RAM](hello-ram.md) et la liaison en réception seule.
+Le présent guide décrit la séance de diagnostic étendue, après cette preuve.
+Ne pas lancer les diagnostics d’écran avant validation électrique de PE9. Chaque étape indique la
 **commande**, le **résultat attendu**, les **conditions d'arrêt**, les
 **diagnostics** possibles et les **données à conserver**.
 
@@ -114,11 +117,11 @@ la carte par une sortie de la sonde en même temps que par USB/batterie.
 | Diagnostics | écran/console inchangés : `reset halt` sous RDP 1 reste HYP (ADR 0013), ne pas contourner les gardes ; arrêt après bannière : accès UID/taille potentiellement bloqué sous RDP 1 (HYP) |
 | À conserver | console, `…-identity.json`, rapport `make bench-report NAME=v3-a` |
 
-**Jalon 1 atteint** seulement avec une preuve réelle : bannière OpenLunii
-ou affichage de `diag-lcd`. Sans console, lancer
-`make bench-run NAME=v3-a FW=diag-lcd`, confirmer `v3:v3-a` et photographier
-les barres de couleur, le damier et le texte « OpenLunii » attendus.
-Éteindre puis rallumer ; vérifier le retour du firmware d’origine.
+La preuve minimale exige une bannière et au moins trois ticks successifs.
+Sans console identifiée, s’arrêter à l’identification. Le suivi du compteur
+en SRAM nécessite une session de débogage distincte, encore à valider.
+Éteindre puis rallumer suivant le guide du banc et vérifier le retour du
+firmware d’origine.
 
 Avec console, conserver la ligne `profile:`. Les correspondances PD3
 (ampli) et PD4 (chargeur) sont **DOC-D**, pas EXP ; voir la

@@ -68,6 +68,10 @@ def identify(directory, prefix):
 
 
 def bringup(args, directory, prefix):
+    names = {args.elf.name, args.elf.resolve().name}
+    if "lunii-v3-hello-watch-ram.elf" in names:
+        raise ValueError("Watch requires an attached debugger. This UART session detaches GDB.")
+    hello = "lunii-v3-hello-ram.elf" in names
     rc = logged([sys.executable, "-I", CHECK, "--readelf", READELF, args.elf,
                  "0x20000000-0x20040000"], directory / f"{prefix}-elf.log")
     if rc:
@@ -88,8 +92,9 @@ def bringup(args, directory, prefix):
         rc = logged(["bash", LOADER, args.elf], directory / f"{prefix}-loader.log", env=env)
         if rc:
             return rc
-        with (directory / f"{prefix}-bringup-console.log").open("x") as out:
-            uart_log.capture(fd, out, args.seconds, ["s", "v"])
+        kind = "hello" if hello else "bringup"
+        with (directory / f"{prefix}-{kind}-console.log").open("x") as out:
+            uart_log.capture(fd, out, args.seconds, () if hello else ("s", "v"))
     return 0
 
 
@@ -114,6 +119,13 @@ def report(directory):
         data = path.read_text(errors="replace")
         if path.name.endswith("-console.log"):
             findings.extend(diagnose.diagnostics(console=data, ran=path.name.endswith("-bringup-console.log")))
+            if path.name.endswith("-hello-console.log"):
+                payload = [diagnose.STAMP.sub("", line) for line in data.splitlines()]
+                ticks = [line for line in payload if line.startswith("tick ")]
+                if (payload.count("=== OpenLunii hello (RAM, UART only) ===") != 1
+                        or len(ticks) < 3
+                        or any(line != f"tick {i}" for i, line in enumerate(ticks, 1))):
+                    findings.append("Hello: expected one banner and consecutive ticks from 1 through at least 3.")
             rows.extend(diagnose.transitions(data))
         elif path.name != "notes.log":
             findings.extend(diagnose.diagnostics(path.name + "\n" + data))

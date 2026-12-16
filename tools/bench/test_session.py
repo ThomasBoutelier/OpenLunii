@@ -57,6 +57,44 @@ class SessionTests(unittest.TestCase):
         log, = self.root.rglob("*-bringup-console.log")
         self.assertIn("=== OpenLunii bring-up V3 ===", log.read_text())
 
+    def test_hello_only_listens(self):
+        master, slave = pty.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+
+        def fake_command(command, path, **kwargs):
+            if session.LOADER in command:
+                self.assertEqual(kwargs["env"]["OL_SKIP_IDENTIFY"], "0")
+                os.write(master, b"=== OpenLunii hello (RAM, UART only) ===\r\ntick 1\r\ntick 2\r\ntick 3\r\n")
+            return 0
+
+        with patch.object(session, "logged", side_effect=fake_command), \
+             patch.object(session, "identify", return_value=0) as gate:
+            self.assertEqual(self.invoke("bringup", "--yes", "--port", os.ttyname(slave),
+                                         "--elf", "lunii-v3-hello-ram.elf", "--seconds", "0.2"), 0)
+        gate.assert_called_once()
+        self.assertFalse(select.select([master], [], [], 0.1)[0])
+        log, = self.root.rglob("*-hello-console.log")
+        self.assertIn("tick 3", log.read_text())
+        self.assertEqual(self.invoke("report"), 0)
+        report = log.parent / "report.md"
+        self.assertNotIn("Bannière", report.read_text())
+        self.assertNotIn("Hello: expected", report.read_text())
+        log.write_text(log.read_text().replace("tick 3", "tick 1"))
+        self.assertEqual(self.invoke("report"), 0)
+        self.assertIn("Hello: expected", report.read_text())
+
+    def test_watch_refused_before_hardware(self):
+        watch = self.root / "lunii-v3-hello-watch-ram.elf"
+        watch.touch()
+        alias = self.root / "alias.elf"
+        alias.symlink_to(watch)
+        with patch.object(session, "logged") as run, patch.object(session, "identify") as gate:
+            for path in (watch, alias):
+                self.assertNotEqual(self.invoke("bringup", "--elf", str(path), "--yes"), 0)
+            run.assert_not_called()
+            gate.assert_not_called()
+
     def test_v3_requires_distinct_confirmation(self):
         for answer, accepted in [("fixture", False), ("v3:fixture", True)]:
             with self.subTest(answer=answer):
