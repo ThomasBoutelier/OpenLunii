@@ -65,7 +65,7 @@ reported by the bring-up; their meaning is INC.
 
 | Component | Versions known | Source | OpenLunii dependency |
 |---|---|---|---|
-| Lunii bootloader | 3.0 (decompiled) | DOC-D | none: we never replace it (ADR 0013/0014) |
+| Lunii bootloader | 3.0 (decompiled) | DOC-D | unchanged during RAM-only development (ADR 0015) |
 | Lunii main firmware | 3.1.2 (decompiled) | DOC-D | none |
 | ESP32 firmware | ESP-AT on ESP-IDF v5.0-beta1, OTA partitions | DOC (R2 boot log) | the future network service will talk ESP-AT to the **official** ESP32 firmware; the AT command subset will be listed here per version |
 

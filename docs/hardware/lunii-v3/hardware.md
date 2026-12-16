@@ -36,15 +36,13 @@ carte V3** : relever la révision et les références de **chaque** appareil.
 | RDP niveau 1 (lecture flash interne bloquée par le débogueur) | DOC | R2 README |
 | Firmware principal vérifié par SHA-256 + signature **ECDSA secp256r1** | DOC | R2 ANALYSIS_v3.md « Upgrade steps », CIPHERING_v3.md |
 | Mise à jour `fa.bin` chiffrée AES-CBC | DOC | R2 |
-| Pas d'anti-retour de version | DOC | R2 README |
+| Retour à une version signée rapporté sur les anciennes versions, politique 3.1.5 INC | DOC | R2 README |
 | Bootloader sans vérification de signature : réalisé par l'auteur de R2 (TODO « New bootloader without FW signature ✅ ») mais **non publié** ; son installation exige de reprogrammer la flash interne, donc de passer RDP 1 → 0, ce qui **efface toute la flash interne** (bootloader + données propres à l'appareil 0x0800BE00–0x0800BE9A : clé AES, SNU…) | DOC (R2) / conséquence : DOC (RM0431) |
 
-Conséquence : **la V3 ne peut pas exécuter de code tiers sans une
-manipulation risquée**. Pistes à étudier en phase 3 (aucune n'est validée) :
-chargement en RAM par SWD (le niveau RDP 1 autorise le débogage tant qu'on
-n'accède pas à la flash : à vérifier), sauvegarde préalable des données
-d'appareil (comment les lire sous RDP 1 ? R2 les a obtenues, méthode à
-étudier), remplacement du bootloader.
+L’[audit indépendant](../../installation/independent-boot-audit-v3.md)
+ne trouve pas de procédure ouverte au propriétaire. L’exécution en RAM
+sous RDP 1 reste à valider sur matériel. Aucune intervention sur les
+protections ne fait partie de cette expérience.
 
 ## Données propres à l'appareil (flash interne, R2 ANALYSIS_v3.md)
 
@@ -127,6 +125,5 @@ Conséquences pour OpenLunii :
 - FatFs doit gérer FAT32 avec clusters de 32 Kio et noms 8.3 (les dossiers de packs sont en
   majuscules hexadécimales) ; l'exFAT reste utile pour les cartes SDXC de remplacement.
 - Une carte SDHC de 8 Go implique l'adressage par bloc (CCS = 1) dans le pilote SDMMC.
-- Le firmware d'origine expose la SD en USB : c'est la voie d'installation de `fa.bin` sans
-  démontage (ADR 0012) et de dépôt d'un MP3 de test pour `diag-mp3` (écriture = action
-  explicite du mainteneur).
+- Le stockage USB expose la SD (EXP, X1–X3). Le transfert d’un fichier ne
+  démontre pas son acceptation par le chargeur (DOC-D, audit §2).

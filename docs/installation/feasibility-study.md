@@ -1,7 +1,7 @@
 # Installation feasibility study — Lunii V3
 
-Last update: 2026-12-16 (first observations on a real V3 over USB,
-[experiments-v3.md](experiments-v3.md)).
+Updated 2026-12-16 following [X1–X8](experiments-v3.md) and the
+[independent binary review](independent-boot-audit-v3.md).
 
 Question: **can a general-public user install OpenLunii on a Lunii V3
 without opening it and without an external programmer?** This is an
@@ -54,13 +54,18 @@ technical impossibility**:
   vendor interface); see §4.
 - What the manufacturer documents for users (DOC, Notice): updates arrive
   over Wi-Fi during synchronisation; the USB socket is documented for
-  charging; factory reset goes through the mobile application and erases
-  contents and settings; repairs go through the after-sales service
-  ("ne doit pas être ouverte sans avis du SAV"). No recovery, unlock or
-  developer mode is documented.
-- With erase accepted, the classic unlock (RDP 1 → 0, full erase) would fit
-  the requirements, but its only known triggers need the debug port or the
-  system bootloader (BOOT0), i.e. opening the device (DOC, RM0431, AN2606).
+  charging. The [Lunii-3 reset FAQ](https://support.lunii.com/hc/fr/articles/360002372418-Comment-r%C3%A9initialiser-Ma-Fabrique-%C3%A0-Histoires)
+  (DOC, 18 February 2026) explicitly includes firmware reinstallation,
+  deletion of stories and saved networks, settings reset and account
+  dissociation. Which image is selected, whether it is fetched, and
+  whether the bootloader changes are INC. Do not test this on v3-a.
+- An erase alone does not provision persistent startup. Access to ST's
+  loader, available transports on this exact part, external routing and
+  a supported owner handoff remain separate questions (audit §8).
+- No owner developer mode or end-of-life release procedure was found in
+  the reviewed [settings](https://support.lunii.com/hc/fr/articles/10793786354461-Comment-acc%C3%A9der-au-menu-Param%C3%A8tres-sur-Ma-Fabrique-%C3%A0-Histoires-mod%C3%A8le-Lunii-3)
+  and reset instructions. An after-sales repair service alone establishes
+  no user programming right. No vendor contact or reset was attempted.
 
 What would change the conclusion: a manufacturer unlock or signing
 procedure (questions §7), a documented maintenance mode, or new public
@@ -74,12 +79,12 @@ by QT), and OpenLunii development on opened devices.
   3.1.2/3.1.3; the device observed runs **3.1.5** (EXP), not analysed.
   Behaviour may have changed.
 - Observed: the USB normal mode (device switched on, main firmware), cached
-  USB descriptors, the mass-storage volume read-only. **Not observed yet**:
-  the device switched off or booting, the backup firmware mode, the BOS
+  USB descriptors, read-only storage, charging while off and startup
+  with USB (X5–X6). **Not observed yet**: backup firmware mode, the BOS
   descriptor (not read, to avoid opening the device handle), Wi-Fi, the
   ESP32, the mobile application.
 - Not studied: the mobile application internals, the manufacturer backend
-  beyond what R2 documents, Lunii's online FAQ beyond the manual.
+  beyond what R2 documents, or private service procedures.
 - One device observed so far.
 
 ## 3. Interface map
@@ -90,7 +95,7 @@ by the manufacturer.
 
 | Interface | Physical access | C | F | Cfg | U | R | P | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| USB-C, mass storage (STM32 OTG HS, PB14/PB15) | external | yes | yes: content, `.md`, `.pi`, `fa.bin` | via files (`.cfg`, `.bgt`, `cmd`) | bootloader applies `fa.bin` only if USB is plugged (DOC, R2); not the user path in the Notice | backup firmware exposes mass storage (DOC, R2) | **no** | only interface exposed (EXP, §4); file roles (DOC, R2/QT); USB documented for charging (DOC, Notice); pins (DOC-D) |
+| USB-C, mass storage (STM32 OTG HS, PB14/PB15) | external | yes | yes: content, `.md`, `.pi`, `fa.bin` | via files (`.cfg`, `.bgt`, `cmd`) | SD update search conditional on Standby flag (DOC-D, audit §1) | backup firmware exposes mass storage (DOC, R2) | **no** | only interface exposed (EXP, §4); file roles (DOC, R2/QT); USB documented for charging (DOC, Notice); pins (DOC-D) |
 | `cmd` file on the storage | external (USB) | one-way commands | — | 4 commands: set/reset onboarding, create, delete (device-key encrypted) | no | no | **no** | DOC, R2 "cmd" |
 | microSD card (SDMMC2) | inside | — | same files | same | same | — | **no** | DOC, R2 |
 | Wi-Fi access point (ESP32, association mode) | radio | yes: JSON over TCP 192.168.4.1:3334 | no | `LINK_FAH`, `SCAN_WIFI`, `LIST_WIFI`, `ADD_WIFI`, `REMOVE_WIFI`, `FACTORY_RESET` | no command documented | `FACTORY_RESET` (contents and settings) | **no** | DOC, R2; association mode and factory reset through the app (DOC, Notice) |
@@ -102,7 +107,7 @@ by the manufacturer.
 | Factory test mode | inside | yes | — | factory | — | — | **out of scope, never used** | DOC, R2 |
 | NFC (ST25DV) | radio | INC | INC | INC | — | — | **no** | DOC, R2 |
 | SWD | pads inside | yes | RAM only under RDP 1 (HYP) | — | — | — | dev only | DOC (RM0431); pads EXP on v3-a |
-| STM32 system bootloader (BOOT0) | inside | USART1/3, DFU on PA11/PA12 | refused under RDP 1 | — | — | unprotect = mass erase | **no** | DOC (AN2606, AN3155) |
+| STM32 system bootloader (BOOT0) | inside | serial loader, protocol INC | refused under RDP 1 | — | — | unprotect = mass erase | **no** | DOC / INC (DS12536, audit §8) |
 | Buttons (Home, OK, Pause, wheel) | external | — | — | settings menu (Home 3 s), sync (OK 3 s), "About" shows the firmware version | sync | — | **no** | DOC, Notice; no boot-time combination documented |
 
 ## 4. Observations on a real V3 (summary)
@@ -112,15 +117,15 @@ Details, commands and limits: [experiments-v3.md](experiments-v3.md).
 | # | Hypothesis | Result | Status |
 |---|---|---|---|
 | H1 | Over USB the V3 exposes only mass storage | confirmed: 1 configuration, 1 interface (class 08 / SCSI 06 / Bulk-Only 0x50), endpoints 0x81 bulk IN and 0x01 bulk OUT (512 B), no alternate setting, no DFU / CDC / HID / vendor interface | EXP |
-| H2 | DFU is reachable through the Lunii USB-C socket | invalidated in normal mode (no DFU runtime interface, EXP); system-bootloader DFU uses other pins (DOC-D) and needs BOOT0 | EXP + DOC-D |
+| H2 | DFU is reachable through the Lunii USB-C socket | invalidated in normal mode (no DFU runtime interface, EXP); ROM DFU and board routing unresolved | EXP / INC |
 | H3 | The USB stack is ST's USB device library (MSC class) | consistent: SCSI identity "STM / Product / 0.01", endpoint numbers, string indexes 4/5, self-powered 100 mA, bcdUSB 2.01 | HYP (strong) |
 | H4 | Link speed | 480 Mb/s (high speed, internal HS PHY of the F730) | EXP |
 | H5 | Firmware version readable without secrets | `.md` header: V3 layout (md version 6), firmware **3.1.5** | EXP |
 | H6 | Storage layout matches R2 | root files `.md .pi .cfg .bgt .logo version uplugged etc/ .content/` present; `wifi.prefs` absent | EXP |
 | H7 | Read-only observation writes nothing | macOS block-storage write counter: 0 bytes / 0 operations before and after full inventories | EXP |
 | H8 | A writable mount on a Mac leaves traces | `.fseventsd`, `.Spotlight-V100`, `._.pi` present (dated 2025, before this study) | EXP |
-| H9 | The device downloads firmware updates by itself | yes, during Wi-Fi synchronisation (Notice); how it is applied given "USB plugged only" (R2) is INC | DOC / INC |
-| H10 | A user recovery or unlock mode is documented | not in the official manual | DOC (absence) |
+| H9 | The device downloads firmware updates by itself | yes, during Wi-Fi synchronisation (Notice); archived sync requests software reset after staging, 3.1.5 handoff INC | DOC-D / INC |
+| H10 | A user recovery or unlock mode is documented | factory reset includes firmware reinstallation per FAQ, owner unlock INC | DOC / INC |
 | H11 | USB mode can be entered on hot-plug or while switched off | invalidated: only at boot with the cable plugged; switched off = charging only | EXP |
 | H12 | The bootloader enumerates on USB | not observed: nothing enumerates before the main firmware's "USB" screen (≈ 14 s after power-on) | EXP (watcher resolution) |
 | H13 | `.md` holds the running firmware version | yes on `v3-a`: string "3.1.5" at 0x02, same as the "About" screen | EXP |
@@ -138,11 +143,11 @@ informational only: it is no longer a requirement.
 | Official `fa.bin` (USB storage or Wi-Fi) | yes | **no** (signature) | yes | yes | official firmware only |
 | Backup firmware recovery | yes | no | yes | yes | official firmware only |
 | Downgrade to an older signed firmware | yes | no | yes | yes | official firmware only |
-| Factory reset (app, `FACTORY_RESET`) | yes | no | no | yes | erases contents and settings, not protections (DOC, R2/Notice) |
+| Factory reset (app, `FACTORY_RESET`) | yes | no | no | yes | includes official firmware reinstallation (DOC, FAQ), protection state INC |
 | `cmd` file commands | yes | no | — | yes | no firmware command (DOC, R2) |
 | ESP32 OTA / ESP-AT | yes (if exposed) | not on the STM32 | INC | INC | does not address STM32 execution |
 | SWD load in RAM | **no** | HYP, until reset | yes | yes (dev) | development only |
-| STM32 system bootloader | **no** (BOOT0) | after mass erase only | no | only as a manufacturer-like documented procedure (INC) | invasive |
+| STM32 system bootloader | INC | INC | no | requires documented procedure | no closed-case path demonstrated |
 | RDP 1 → 0 then our bootloader | **no** (SWD) | yes, permanently | no | allowed with explicit consent (ADR 0015 rule 7) | invasive; acceptable loss, not acceptable access |
 | Manufacturer signature, or manufacturer unlock with full erase | yes | yes | no (acceptable) | **needs the manufacturer** | the only route identified that fits §1 |
 
@@ -173,13 +178,12 @@ authorised STM32F72x board), **never for a locked Lunii**.
 3. Is there a maintenance or recovery mode reachable by the owner (button
    combination, file, USB mode) that we should know about, and is it
    documented?
-4. How is a firmware downloaded over Wi-Fi applied, given that the
-   bootloader looks for the update file only when USB is plugged (as
-   described by community analyses)?
+4. Which version and source are used for factory reinstallation? Does
+   3.1.5 still request a software reset to apply Wi-Fi updates?
 5. Is the ESP32 firmware updated over the air, and is it locked (secure
    boot, flash encryption)?
 6. End-of-life policy: when a model stops being supported, would you
-   release signing keys or an unlock tool?
+   offer a signed owner installer or documented unlock?
 7. What use of your trademarks would you accept for a compatible, clearly
    independent project?
 
