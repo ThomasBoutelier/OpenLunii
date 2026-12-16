@@ -3,7 +3,7 @@
 Statuts : DOC, **DOC-D** (décompilation du firmware officiel : configuration
 logicielle certaine, raccordement électrique à confirmer), EXP, HYP, INC —
 voir [README](README.md). Preuves détaillées (adresses) :
-[lunii-v2/hardware.md](lunii-v2/hardware.md). Sources V3 : firmware 3.1.2
+[legacy/lunii-v2/hardware.md](legacy/lunii-v2/hardware.md). Sources V3 : firmware 3.1.2
 (archive Ghidra de Lunii_v3.RE) et HARDWARE_v3.md.
 
 Dernière mise à jour : 2026-12-15 — **aucune ligne n'est encore EXP**.

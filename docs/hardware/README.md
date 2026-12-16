@@ -19,9 +19,9 @@ manipulation physique n'a encore été faite.
 ## Sommaire
 
 - [Comparaison des générations](#comparaison-des-générations)
-- [Lunii V2](lunii-v2/hardware.md)
+- [Lunii V2](legacy/lunii-v2/hardware.md) (legacy, ADR 0014)
 - [Lunii V3](lunii-v3/hardware.md)
-- [Lunii V1](lunii-v1/README.md)
+- [Lunii V1](legacy/lunii-v1/README.md) (legacy, ADR 0014)
 - [Matrice GPIO et périphériques](gpio-matrix.md)
 - [Cartographie mémoire et démarrage](memory-map.md)
 

@@ -1,4 +1,11 @@
-# Lunii V2 Hardware Drivers (Part A)
+# STM32F7 Hardware Drivers (Lunii V3)
+
+> **Origin.** Written during iteration 3 for the V2, from the decompiled V2
+> firmware. ADR 0014 moved these drivers to the V3: the V3 firmware 3.1.2
+> configures the same peripherals on the same pins (docs/hardware/gpio-matrix.md,
+> DOC-D) except where noted in [compatibility.md](compatibility.md). The
+> per-driver V3 classification is in
+> [../../development/v3-migration-audit.md](../../development/v3-migration-audit.md).
 
 > **SAFETY NOTICE / AVERTISSEMENT**
 > All drivers and diagnostic firmwares documented here are **compiled only — not validated on hardware** (status [DOC-D] / [HYP]).
