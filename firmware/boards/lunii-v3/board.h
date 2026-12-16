@@ -88,7 +88,7 @@ typedef struct {
 /* Hardware profile of the running board (board_profile.c). */
 typedef struct {
     ol_v3_straps_t straps;
-    bool stable; /* same strap levels with and without internal pull-down */
+    bool stable; /* same strap levels with internal pull-up and pull-down */
     unsigned revision;
     const ol_v3_profile_t *selected;  /* explicit build-time choice */
     const ol_v3_profile_t *suggested; /* what the straps point to */
@@ -96,7 +96,8 @@ typedef struct {
 } ol_board_profile_t;
 
 /* Reads the straps (inputs only, pulls restored to none) and checks the
- * explicit profile: OL_OK only when the straps are stable and agree. */
+ * explicit profile: OL_OK only when a profile is selected and the straps
+ * are stable (same level with pull-up and pull-down) and agree. */
 int ol_board_profile_resolve(ol_board_profile_t *out);
 void ol_board_profile_describe(const ol_board_profile_t *p, char *buf, size_t len);
 

@@ -39,7 +39,14 @@ target_compile_options(ol_bsp_stm32f7 PRIVATE $<$<COMPILE_LANGUAGE:C>:${OL_WARNI
 
 # --- Lunii V3 board -----------------------------------------------------------
 # Explicit hardware profile (ADR 0014): the straps only CHECK this choice.
-set(OL_V3_PROFILE "v3-pam8019-mcp73833" CACHE STRING "Lunii V3 hardware profile (firmware/boards/lunii-v3/ol_v3_profile.c)")
+# "none" (default) builds every image but drives nothing revision-dependent:
+# the amplifier diagnostics refuse to run until a profile is chosen.
+set(OL_V3_PROFILES none v3-pam8019-mcp73833 v3-pam8019-bq25170 v3-max9792-mcp73833 v3-max9792-bq25170)
+set(OL_V3_PROFILE "none" CACHE STRING "Lunii V3 hardware profile (firmware/boards/lunii-v3/ol_v3_profile.c)")
+set_property(CACHE OL_V3_PROFILE PROPERTY STRINGS ${OL_V3_PROFILES})
+if(NOT OL_V3_PROFILE IN_LIST OL_V3_PROFILES)
+  message(FATAL_ERROR "OL_V3_PROFILE='${OL_V3_PROFILE}' is not one of: ${OL_V3_PROFILES}")
+endif()
 set(OL_BOARD_DIR boards/lunii-v3)
 add_library(ol_board_lunii_v3 OBJECT ${OL_BOARD_DIR}/ol_v3_profile.c ${OL_BOARD_DIR}/board_profile.c)
 target_include_directories(ol_board_lunii_v3 PUBLIC ${OL_BOARD_DIR} app)

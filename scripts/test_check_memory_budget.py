@@ -77,6 +77,17 @@ Linker script and memory map
         with self.assertRaises(KeyError):
             budget.measure(self.headers, self.link_map, self.spec)
 
+    def test_initializer_only_outside_load_regions(self):
+        # RAM-loaded image: .data initialiser at its run address (LMA = VMA in DTCM).
+        ram = self.headers.replace(" 0x2000 0x9050 ", " 0x2000 0x2000 ")
+        self.spec["load_regions"] = ["QSPI", "DTCM"]
+        rows = budget.measure(ram, self.link_map, self.spec)
+        self.assertEqual({n: u for n, u, _ in rows}["DTCM"], 80)
+        # Code segment allowed, only the initialiser is not: still refused.
+        self.spec["load_regions"] = ["QSPI"]
+        with self.assertRaises(ValueError):
+            budget.measure(ram, self.link_map, self.spec)
+
     def test_call_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
             graph = Path(tmp) / "sample.ci"
