@@ -78,7 +78,7 @@ int ol_encoder_update(ol_encoder_t *e, uint8_t ab);
 
 /* ---- Molette Lunii : code absolu à 10 positions --------------------------
  * Faits (DOC-D, firmware officiel V2 2.22, voir
- * docs/hardware/lunii-v2/hardware.md) : quatre contacts actifs bas
+ * docs/hardware/legacy/lunii-v2/hardware.md) : quatre contacts actifs bas
  * PD10..PD13 forment, après inversion, un code 4 bits dont les valeurs
  * valides 0..9 se succèdent cycliquement. Un cran = ±1 modulo 10.
  * Implémentation propre : un code doit être lu `stable_samples` fois de suite

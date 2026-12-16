@@ -1,10 +1,10 @@
 {
+  "_comment": "Lunii V3 RAM-only image (ADR 0013, 0014): code, data and buffers all live in the 256 KiB of SRAM, loaded over SWD. Component limits are unchanged from the former V2 budget. SRAM1 now also holds the code: its limit is capacity minus 4 KiB, a deliberately thin margin tracked as a blocker in docs/development/v3-migration-audit.md.",
+  "load_regions": [
+    "SRAM1",
+    "DTCM"
+  ],
   "regions": {
-    "QSPI": {
-      "origin": "0x90000000",
-      "capacity": 262144,
-      "limit": 139264
-    },
     "DTCM": {
       "origin": "0x20000000",
       "capacity": 65536,
@@ -13,7 +13,7 @@
     "SRAM1": {
       "origin": "0x20010000",
       "capacity": 180224,
-      "limit": 163840
+      "limit": 176128
     },
     "SRAM2": {
       "origin": "0x2003c000",
@@ -43,7 +43,15 @@
       ],
       "limit": 14336
     },
-    "hw": {"objects": ["ol_tone.c.obj", "ol_amp_seq.c.obj", "ol_ili9341_seq.c.obj", "ol_sd_proto.c.obj"], "limit": 4096},
+    "hw": {
+      "objects": [
+        "ol_tone.c.obj",
+        "ol_amp_seq.c.obj",
+        "ol_ili9341_seq.c.obj",
+        "ol_sd_proto.c.obj"
+      ],
+      "limit": 4096
+    },
     "app": {
       "objects": [
         "*.c.obj"
@@ -55,6 +63,5 @@
     ".ol_main_stack": 32768,
     ".ol_irq_stack": 4096
   },
-  "single_frame_limit": 24576,
-  "_comment": "Optional ADR 0012 dual-boot layout: OpenLunii XIP in the free tail of the QSPI backup half, 0x9005E000-0x9007FFFF (136 KiB). Report only unless OL_ENFORCE_DUALBOOT_BUDGET=ON."
+  "single_frame_limit": 24576
 }
