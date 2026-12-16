@@ -3,6 +3,8 @@
 Status: accepted (2026-12-16), decided by the maintainer. Supersedes
 ADR 0002, 0008 and 0012; amends ADR 0013.
 
+> **Amended by [ADR 0015](0015-permanent-rules-and-phase-restrictions.md)** (2026-12-16): point 8 is generalised (any device we own and designate, explicit consent per operation, never triggered by a tool); point 9 becomes permanent rule 6.
+
 ## Context
 
 - The maintainer owns one STM32-based Lunii, `v3-a`, a V3 (ADR 0013), and

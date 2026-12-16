@@ -6,9 +6,9 @@ Last update: 2026-12-16 (first observations on a real V3 over USB,
 Question: **can a general-public user install OpenLunii on a Lunii V3
 without opening it and without an external programmer?** This is an
 interoperability study of documented and observable interfaces, not
-vulnerability research: no exploit, no bypass of cryptographic checks, no
-change to hardware protections by our own means (AGENTS.md, ADR 0013,
-ADR 0014).
+vulnerability research: no exploit, no bypass of cryptographic checks
+(permanent rules, AGENTS.md and ADR 0015). Installations that wipe the
+device completely and irreversibly are in scope.
 
 Statuses (docs/hardware/README.md): **DOC** public documentation or
 published community analysis; **DOC-D** our reading of the decompiled
@@ -28,10 +28,14 @@ data, the official bootloader, or the possibility to go back to the Lunii
 system. A manufacturer procedure that unlocks the device **with a full
 erase** therefore meets the requirements.
 
-Still excluded by the project rules: exploiting a defect, bypassing a
-signature or encryption check, changing protections by any means other
-than one provided by the manufacturer, intercepting TLS traffic, using the
-factory test mode.
+Permanent project rules (ADR 0015): no exploit, no bypass of a signature or
+encryption check, no search for the manufacturer's private keys, no
+publication of keys or device identifiers, no irreversible protection
+(RDP 2, ESP32 eFuses), no destructive operation triggered by a tool;
+documented destructive operations (including the RDP 1 → 0 regression
+documented by ST) are allowed on our devices with the maintainer's
+explicit consent. Restrictions of this phase (AGENTS.md): no TLS
+interception, no use of the factory test mode.
 
 ## 2. Conclusion
 
@@ -135,7 +139,7 @@ informational only: it is no longer a requirement.
 | ESP32 OTA / ESP-AT | yes (if exposed) | not on the STM32 | INC | INC | does not address STM32 execution |
 | SWD load in RAM | **no** | HYP, until reset | yes | yes (dev) | development only |
 | STM32 system bootloader | **no** (BOOT0) | after mass erase only | no | only as a manufacturer-like documented procedure (INC) | invasive |
-| RDP 1 → 0 then our bootloader | **no** (SWD) | yes, permanently | no | `v3-a` only (ADR 0014 point 8) | invasive; acceptable loss, not acceptable access |
+| RDP 1 → 0 then our bootloader | **no** (SWD) | yes, permanently | no | allowed with explicit consent (ADR 0015 rule 7) | invasive; acceptable loss, not acceptable access |
 | Manufacturer signature, or manufacturer unlock with full erase | yes | yes | no (acceptable) | **needs the manufacturer** | the only route identified that fits §1 |
 
 ## 6. Minimal validation program

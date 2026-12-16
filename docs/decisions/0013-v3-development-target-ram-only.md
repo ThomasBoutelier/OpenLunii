@@ -1,6 +1,8 @@
 # 0013 — V3 as development target for milestones 1–2 (RAM only, RDP 1 kept)
 
 > **Amended by [ADR 0014](0014-v3-only-active-target.md)** (2026-12-16): the V3 is now the only active target, and point 4 admits a destructive research path on `v3-a` only, under conditions.
+>
+> **Amended by [ADR 0015](0015-permanent-rules-and-phase-restrictions.md)** (2026-12-16): point 4 is a restriction of the milestone 1–2 phase, not a permanent rule. RDP 2 stays forbidden permanently; documented destructive operations need the maintainer's explicit consent.
 
 Status: accepted (2026-12-15), decided by the maintainer. Changes the
 "V2 first" target order of AGENTS.md for milestones 1 and 2 only.

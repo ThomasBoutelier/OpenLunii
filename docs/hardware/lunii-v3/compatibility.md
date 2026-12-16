@@ -40,7 +40,7 @@ reported by the bring-up; their meaning is INC.
 
 | Device | Model evidence | Profile | Notes |
 |---|---|---|---|
-| `v3-a` (maintainer) | V3 very probable: ESP32-MINI-1, QSPI 25SF161B, PCB "V3.0 H0-EALUN-KMD02" (EXP); RDP not read yet | unknown: read PD3/PD4 with the bring-up | end-of-life; RAM only; destructive research admitted under ADR 0014 point 8 |
+| `v3-a` (maintainer) | V3 very probable: ESP32-MINI-1, QSPI 25SF161B, PCB "V3.0 H0-EALUN-KMD02" (EXP); RDP not read yet | unknown: read PD3/PD4 with the bring-up | end-of-life; RAM only; destructive documented operations with explicit consent (ADR 0015) |
 
 ## Subsystems (all revisions)
 

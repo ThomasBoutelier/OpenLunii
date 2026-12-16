@@ -11,9 +11,11 @@ measured, docs/hardware/lunii-v3/hardware.md), firmware 3.1.5. It has a
 faulty volume knob and is due for replacement: the maintainer declared it
 **fully expendable** (2026-12-16): writing or deleting anything on its
 storage is allowed (stories are backed up elsewhere), a brick is
-acceptable. The project rules still apply (no exploit, no bypass of
-signature or encryption, no change of protections by our own means, no
-collection of keys or serial numbers).
+acceptable. The permanent project rules apply (ADR 0015): no exploit, no
+bypass of signature or encryption, no search for the manufacturer's keys,
+nothing secret or identifying published or committed (local identification
+of `v3-a` is fine), irreversible operations only with the maintainer's
+consent.
 
 Tool: `tools/diagnostics/lunii_observe.py` (read-only; see its docstring).
 

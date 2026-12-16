@@ -65,10 +65,12 @@ route identified is the manufacturer (signature, or unlock with full erase).
 | Wi-Fi / OTA (ESP32) | How are OTA updates fetched and verified? Is the ESP32 firmware (ESP-AT) itself a path? | documented in part: same bootloader check; device-side download INC |
 | Official recovery | What does the manufacturer's recovery do, and what does it restore? | documented: backup firmware restores official firmware only |
 | Signed-firmware behaviour | Can an official signed firmware be made to load our code (file formats, parsers)? | **out of scope**: would be vulnerability research (study scope) |
-| Bootloader replacement on `v3-a` | Learning only (requires disassembly, destroys device data): ADR 0014 point 8 conditions | not started |
+| Bootloader replacement on `v3-a` | Learning only (requires disassembly, destroys device data): ADR 0015 rule 7 | not started |
 
-Rules for every track (AGENTS.md, ADR 0013/0014): read-only first; no tool
-triggers a flash write, an erase, an RDP or option-byte change, or an ESP32
-eFuse write; any irreversible step is a written procedure with the
-maintainer's explicit go, on `v3-a` only; no Lunii firmware, key or dump is
-ever committed or published.
+Rules for every track (AGENTS.md, ADR 0015): no exploit, no bypass of
+cryptographic checks, no search for the manufacturer's keys; prefer
+non-destructive steps; no tool triggers a flash write, an erase, an RDP or
+option-byte change; never RDP 2 or an ESP32 eFuse; any irreversible step is
+a reviewed written procedure performed by a human with the maintainer's
+explicit go, on a device we own and designated for it; no Lunii firmware,
+key, identifier or dump is ever committed or published.
