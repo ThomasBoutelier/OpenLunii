@@ -1,10 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# CI: host tests (C under ASan/UBSan + Python), firmware build, licence and
-# history checks. Read-only permissions; never talks to hardware.
+# CI: host tests (C under ASan/UBSan + Python tools), Lunii V3 firmware build
+# (RAM images, budgets), Audiobookshelf integration tests, licence and history
+# checks. Read-only permissions; never talks to hardware.
 name: ci
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
+# A newer push to the same branch or pull request makes older runs obsolete.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   host-tests:
@@ -14,7 +22,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ninja-build ffmpeg libsdl2-dev
       - run: make test
 
-  firmware:
+  firmware-v3:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -24,14 +32,26 @@ jobs:
           key: arm-gnu-toolchain-14.3.rel1-${{ runner.os }}
       - run: sudo apt-get install -y ninja-build
       - run: make toolchain
+      # Bring-up, diagnostics and the RAM-only size check (budget enforced).
       - run: make firmware
+      # RAM loader guards against the real ELFs (skipped in host-tests without them).
+      - run: python3 -m unittest discover -s tools/bench -p "test_bench_safety.py"
       - uses: actions/upload-artifact@v4
         with:
-          name: firmware
+          name: firmware-lunii-v3
           path: |
-            build/firmware/*.elf
-            build/firmware/*.bin
-            build/firmware/*.map
+            build/firmware/lunii-v3-*.elf
+            build/firmware/lunii-v3-*.bin
+            build/firmware/lunii-v3-*.map
+            build/firmware/lunii-v3-app-sizecheck-stack.txt
+
+  abs-integration:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build libsdl2-dev
+      # Real Audiobookshelf server in Docker (pinned image), simulator client.
+      - run: make test-abs
 
   hygiene:
     runs-on: ubuntu-24.04
