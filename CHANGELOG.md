@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+- Proposed ADR 0016 and a host-only V3 boot model covering signed releases, trial confirmation, interrupted updates, rollback and recovery. No persistent loader or target writes.
+
 - V3 hello UART and debugger counter RAM builds with enforced budgets and vector checks. Receive-only hello session and first-bench wiring guide. Compiled only.
 
 - V3 audit of archived signed images, software reset and USB descriptors. The Lunii reset FAQ includes firmware reinstallation. Read-only diagnostics flag update filenames without reading their contents and distinguish missing USB evidence from a negative observation.

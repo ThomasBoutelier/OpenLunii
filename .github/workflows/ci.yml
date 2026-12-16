@@ -19,8 +19,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build ffmpeg libsdl2-dev
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build ffmpeg libsdl2-dev python3-cryptography
       - run: make test
+      - name: Require owner signature checks and boot policy mutations
+        run: |
+          /usr/bin/python3 -c 'from cryptography.hazmat.primitives.asymmetric import ec'
+          /usr/bin/python3 -m unittest discover -s tools/boot_model -p 'test_owner_signature.py'
+          python3 tools/boot_model/mutation_check.py
 
   firmware-v3:
     runs-on: ubuntu-24.04

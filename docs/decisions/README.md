@@ -20,3 +20,4 @@ modifié : on le remplace par un nouvel ADR qui le rend obsolète.
 | [0013](0013-v3-development-target-ram-only.md) | V3 as development target for milestones 1–2 (RAM only, RDP 1 kept) | Accepted, amended by 0014 and 0015 |
 | [0014](0014-v3-only-active-target.md) | The V3 becomes the only actively developed target; V2 and V1 become legacy | Accepted, amended by 0015 |
 | [0015](0015-permanent-rules-and-phase-restrictions.md) | Permanent project rules vs restrictions of an experimentation phase | Accepted |
+| [0016](0016-v3-boot-policy-model.md) | Evaluate owner-signed releases and trial boot offline | Proposed, host model only |
