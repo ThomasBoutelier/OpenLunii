@@ -43,17 +43,19 @@ class SessionTests(unittest.TestCase):
         def fake_command(command, path, **kwargs):
             if session.LOADER in command:
                 self.assertEqual(kwargs["env"]["OL_SKIP_IDENTIFY"], "0")
-                os.write(master, b"=== OpenLunii bring-up V2 ===\n")
+                self.assertNotIn("OL_TARGET", kwargs["env"])
+                os.write(master, b"=== OpenLunii bring-up V3 ===\n")
             return 0
 
-        with patch.object(session, "logged", side_effect=fake_command), \
+        with patch.dict(os.environ, {"OL_TARGET": "v2"}), \
+             patch.object(session, "logged", side_effect=fake_command), \
              patch.object(session, "identify", return_value=0):
             self.assertEqual(self.invoke("bringup", "--yes", "--port", os.ttyname(slave),
                                          "--seconds", "0.3"), 0)
         self.assertTrue(select.select([master], [], [], 1)[0])
         self.assertEqual(os.read(master, 32), b"sv")
         log, = self.root.rglob("*-bringup-console.log")
-        self.assertIn("=== OpenLunii bring-up V2 ===", log.read_text())
+        self.assertIn("=== OpenLunii bring-up V3 ===", log.read_text())
 
     def test_v3_requires_distinct_confirmation(self):
         for answer, accepted in [("fixture", False), ("v3:fixture", True)]:
@@ -69,25 +71,25 @@ class SessionTests(unittest.TestCase):
                      patch.object(session.uart_log, "select_port", side_effect=OSError("no port")) as port, \
                      patch.object(session.sys.stdin, "isatty", return_value=True), \
                      patch("builtins.input", return_value=answer):
-                    rc = session.main(["--name", "fixture", "--target", "v3", "bringup"])
+                    rc = session.main(["--name", "fixture", "bringup"])
                 self.assertNotEqual(rc, 0)
-                self.assertEqual(gate.call_args.args[2], "v3")
+                self.assertEqual(len(gate.call_args.args), 2)
                 self.assertEqual(len(calls), 1)  # only the ELF region check ran
                 # Wrong answer: cancelled before the serial port; right answer: goes on to it.
                 self.assertEqual(port.call_count, 1 if accepted else 0)
 
     def test_partial_identity_refused(self):
-        for register in ["OLREG FLASH_OPTCR 0xc000aafd", "OLREG FLASHSIZE 0x40"]:
-            self.assertFalse(lunii_probe.parse_log("OLREG DBGMCU_IDCODE 0x452\n" + register).ok_for_v2_backup)
+        for register in ["OLREG FLASHSIZE 0x40", "OLREG FLASH_OPTCR 0xc000aafd"]:
+            self.assertFalse(lunii_probe.parse_log("OLREG DBGMCU_IDCODE 0x452\n" + register).ok_for_ram)
 
     def test_offline_report(self):
         self.invoke("note", "Turned wheel one step")
         directory, = (self.root / "fixture").iterdir()
         (directory / "example-identity.json").write_text(json.dumps({
-            "dev_id": 0x452, "rdp": 0xaa, "verdict": "fixture V2", "notes": [], "reasons": []}))
+            "dev_id": 0x452, "rdp": 0xbb, "verdict": "fixture V3", "notes": [], "reasons": []}))
         (directory / "example-bringup-console.log").write_text("[  10 ms] PD12 1 -> 0\n")
         self.assertEqual(self.invoke("report"), 0)
         report = (directory / "report.md").read_text()
-        for value in ["fixture V2", "Turned wheel one step", "PD12", "Bannière", "example-bringup-console.log"]:
+        for value in ["fixture V3", "Turned wheel one step", "PD12", "Bannière", "example-bringup-console.log"]:
             self.assertIn(value, report)
         self.assertIn("PD12,1,0", (directory / "gpio.csv").read_text())

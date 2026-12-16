@@ -52,6 +52,13 @@ foreach(t sys audiobooks settings http abs core input library progress player ui
   add_test(NAME unit_${t} COMMAND test_${t})
 endforeach()
 
+# Lunii V3 hardware profile selection (portable board logic, ADR 0014).
+add_executable(test_v3_profile tests/unit/test_v3_profile.c firmware/boards/lunii-v3/ol_v3_profile.c)
+target_link_libraries(test_v3_profile PRIVATE openlunii_app)
+target_include_directories(test_v3_profile PRIVATE tests/unit firmware/boards/lunii-v3)
+target_compile_options(test_v3_profile PRIVATE ${OL_WARNINGS})
+add_test(NAME unit_v3_profile COMMAND test_v3_profile)
+
 add_executable(test_app tests/integration/test_app.c)
 target_link_libraries(test_app PRIVATE openlunii_host_ports)
 target_compile_definitions(test_app PRIVATE OL_FIXTURES_DIR="${OL_FIXTURES_DIR}")
@@ -66,7 +73,7 @@ if(Python3_FOUND)
   add_test(NAME tools_memory_budget
            COMMAND ${Python3_EXECUTABLE} -m unittest discover -s scripts -p "test_*.py"
            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
-  foreach(tool audiobook-converter firmware-flash bench)
+  foreach(tool audiobook-converter bench)
     add_test(NAME tools_${tool}
              COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tools/${tool} -p "test_*.py"
              WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})

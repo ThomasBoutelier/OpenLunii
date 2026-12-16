@@ -34,6 +34,7 @@ Linker script and memory map
             "components": {"gfx": {"objects": ["b.c.obj"], "limit": 16},
                            "app": {"objects": ["*.obj"], "limit": 18}},
             "stacks": {".ol_main_stack": 16},
+            "load_regions": ["QSPI"],
         }
 
     def run_check(self):
@@ -66,6 +67,26 @@ Linker script and memory map
         for broken in ("a.c.obj", ".ol_main_stack", "0x2040 0x10"):
             with self.subTest(broken=broken), self.assertRaises(ValueError):
                 budget.measure(self.headers, self.link_map.replace(broken, "missing"), self.spec)
+
+    def test_file_backed_segment_outside_load_regions(self):
+        # The .data initialiser (LMA 0x9050) lives in QSPI: allowed only there.
+        self.spec["load_regions"] = ["DTCM"]
+        with self.assertRaises(ValueError):
+            budget.measure(self.headers, self.link_map, self.spec)
+        del self.spec["load_regions"]
+        with self.assertRaises(KeyError):
+            budget.measure(self.headers, self.link_map, self.spec)
+
+    def test_initializer_only_outside_load_regions(self):
+        # RAM-loaded image: .data initialiser at its run address (LMA = VMA in DTCM).
+        ram = self.headers.replace(" 0x2000 0x9050 ", " 0x2000 0x2000 ")
+        self.spec["load_regions"] = ["QSPI", "DTCM"]
+        rows = budget.measure(ram, self.link_map, self.spec)
+        self.assertEqual({n: u for n, u, _ in rows}["DTCM"], 80)
+        # Code segment allowed, only the initialiser is not: still refused.
+        self.spec["load_regions"] = ["QSPI"]
+        with self.assertRaises(ValueError):
+            budget.measure(ram, self.link_map, self.spec)
 
     def test_call_paths(self):
         with tempfile.TemporaryDirectory() as tmp:

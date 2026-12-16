@@ -404,6 +404,24 @@ static void play_mp3_file(const char *path)
     con_printf("\nWAIT-USER: Press OK button or send 'p' to play again / Appuyez sur OK ou 'p' pour rejouer.\n");
 }
 
+/* Refuses to drive the amplifier unless the explicit build-time profile
+ * matches stable straps and names an amplifier with an OpenLunii sequence. */
+static bool amp_profile_ok(void)
+{
+    ol_board_profile_t prof;
+    char line[200];
+    int rc = ol_board_profile_resolve(&prof);
+    ol_board_profile_describe(&prof, line, sizeof line);
+    con_printf("INFO: %s\n", line);
+    if (rc != OL_OK || !prof.selected->amp_supported) {
+        con_printf("FAIL: hardware profile mismatch or unsupported amplifier: amplifier NOT driven.\n"
+                   "ÉCHEC : profil matériel incohérent ou ampli non pris en charge : ampli NON piloté.\n"
+                   "Rebuild with -DOL_V3_PROFILE=<suggested profile> after checking the straps.\n");
+        return false;
+    }
+    return true;
+}
+
 int main(void)
 {
     /* 1. Raise SYSCLK to 96 MHz via PLL driven by HSI 16 MHz */
@@ -422,6 +440,11 @@ int main(void)
     ol_gpio_input(GPIOC, 13, OL_PULL_NONE);
 
     /* 5. Initialize amplifier driver with DAC midscale callback */
+    if (!amp_profile_ok()) {
+        for (;;) {
+            ol_bsp_delay_ms(1000);
+        }
+    }
     ol_amp_init(ol_audio_dac_set_midscale);
 
     con_printf("\n\n=======================================================\n");

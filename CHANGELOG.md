@@ -4,6 +4,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+- ADR 0014: the V3 becomes the only actively developed target; V2 and V1 become legacy (tag `v2-final`, docs/hardware/legacy/, revival guide). V2 board, QSPI layouts, dual-boot budget, V2 bootloader CRC tool and V2 backup tool removed from `main`.
+- Lunii V3 board with central hardware profiles (amplifier PAM8019/MAX9792, charger MCP73833/BQ25170), explicit `OL_V3_PROFILE` selection checked against the PD3/PD4 straps; amplifier diagnostics refuse a mismatch. Images `lunii-v3-*-ram`.
+- RAM-only V3 memory budget (whole application in SRAM), `load_regions` in budget files.
+- Bench tools: single V3 policy (RDP 1 required, RAM only), no `--target`; flash-targeting ELF fixtures built at test time.
+- CI: V3 firmware job, Audiobookshelf integration job, concurrency with cancel-in-progress, push on main + pull requests only.
+- Docs: compatibility matrix, installation research framing, target architecture, migration audit and report.
 - ADR 0013: the V3 may be used for milestones 1–2 in RAM only (RDP 1 kept); explicit `--target v3` / `TARGET=v3` bench mode, distinct `v3:<name>` confirmation, backup still V2-only; V3 variant of the first bench session.
 - Added Audiobookshelf integration test suite against a real Docker container (Audiobookshelf 2.39.0) with POSIX blocking TCP transport (posix_net), authentication error mapping (OL_ERR_AUTH on 401/403), HTTP Range download resumption, progress sync round-trips, and offline sync queue replay under container pause/unpause.
 

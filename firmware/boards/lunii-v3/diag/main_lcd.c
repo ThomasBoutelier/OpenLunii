@@ -115,7 +115,7 @@ static void render_band_text(ol_gfx_band_t *band)
 
     /* Text centered: 9 chars * 16 px = 144 px width -> x = (320 - 144) / 2 = 88 */
     ol_gfx_draw_text(band, 88, 90, "OpenLunii", 2, 300, text_color);
-    ol_gfx_draw_text(band, 80, 130, "Lunii V2 Bring-up", 1, 300, subtext_color);
+    ol_gfx_draw_text(band, 80, 130, "Lunii V3 Bring-up", 1, 300, subtext_color);
 }
 
 typedef enum {
@@ -200,7 +200,7 @@ int main(void)
     con_printf("=== OpenLunii — DIAGNOSTIC ÉCRAN / LCD DIAGNOSTIC ===\n");
     con_printf("=======================================================\n");
     con_printf("Compiled / Compilé le " __DATE__ " " __TIME__ "\n");
-    con_printf("Target: Lunii V2 (STM32F730) in RAM\n");
+    con_printf("Target: Lunii V3 (STM32F730) in RAM\n");
     con_printf("Display: 320x240 ILI9341 on SPI4 (PE12 SCK, PE14 MOSI, PE15 CS, PE11 D/C, PE13 RST)\n");
     con_printf("Rendering: 20-line bands (12.8 KiB buffer, no full framebuffer)\n\n");
 

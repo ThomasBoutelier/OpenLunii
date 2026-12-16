@@ -31,8 +31,10 @@ ol_status_t ol_amp_init(ol_amp_dac_bias_fn dac_bias)
     ol_gpio_enable_port(GPIOB);
     ol_gpio_enable_port(GPIOC);
 
-    /* Jack detect on PA7: input with internal pull-up (1 = inserted) */
-    ol_gpio_input(GPIOA, 7, OL_PULL_UP);
+    /* Jack detect on PA7. On the V3 this line is an analog input (ADC2_IN7,
+     * DOC-D): it is read passively, without internal pull, and the digital
+     * level is only indicative until an ADC-based detection exists. */
+    ol_gpio_input(GPIOA, 7, OL_PULL_NONE);
 
     /* Outputs with safe initial state: PC4=0 (off), PC5=1 (mute), PB0=0 (speaker) */
     ol_gpio_output(GPIOC, 4, false);

@@ -1,10 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Measurement only. Never load on hardware. */
+/* Measurement only. Never load on hardware.
+ * Lunii V3 RAM-only layout (ADR 0013, 0014): the whole image, code included,
+ * lives in SRAM because a V3 can only run our code loaded over SWD. Code and
+ * read-only data go to SRAM1 with the bulk and DMA buffers; .data, .bss and
+ * the stacks stay in DTCM, as in the firmware images. */
 ENTRY(Reset_Handler)
 
 MEMORY
 {
-  QSPI (rx)  : ORIGIN = 0x90000000, LENGTH = 256K
   DTCM (rw) : ORIGIN = 0x20000000, LENGTH = 64K
   SRAM1 (rw) : ORIGIN = 0x20010000, LENGTH = 176K
   SRAM2 (rw) : ORIGIN = 0x2003C000, LENGTH = 16K
@@ -14,15 +17,10 @@ SECTIONS
 {
   .isr_vector :
   {
+    . = ALIGN(512);
     __vector_table = .;
     KEEP(*(.isr_vector))
-  } > QSPI
-
-  /* Include the boot header gap in the measured image span. */
-  .lunii_header 0x90000400 :
-  {
-    LONG(0xFFFFFFFF)
-  } > QSPI
+  } > SRAM1
 
   .text :
   {
@@ -35,13 +33,13 @@ SECTIONS
     KEEP(*(.init))
     KEEP(*(.fini))
     . = ALIGN(4);
-  } > QSPI
+  } > SRAM1
 
-  .ARM.exidx : { *(.ARM.exidx*) } > QSPI
+  .ARM.exidx : { *(.ARM.exidx*) } > SRAM1
 
-  .preinit_array : { PROVIDE_HIDDEN(__preinit_array_start = .); KEEP(*(.preinit_array*)) PROVIDE_HIDDEN(__preinit_array_end = .); } > QSPI
-  .init_array :    { PROVIDE_HIDDEN(__init_array_start = .); KEEP(*(SORT(.init_array.*))) KEEP(*(.init_array*)) PROVIDE_HIDDEN(__init_array_end = .); } > QSPI
-  .fini_array :    { PROVIDE_HIDDEN(__fini_array_start = .); KEEP(*(SORT(.fini_array.*))) KEEP(*(.fini_array*)) PROVIDE_HIDDEN(__fini_array_end = .); } > QSPI
+  .preinit_array : { PROVIDE_HIDDEN(__preinit_array_start = .); KEEP(*(.preinit_array*)) PROVIDE_HIDDEN(__preinit_array_end = .); } > SRAM1
+  .init_array :    { PROVIDE_HIDDEN(__init_array_start = .); KEEP(*(SORT(.init_array.*))) KEEP(*(.init_array*)) PROVIDE_HIDDEN(__init_array_end = .); } > SRAM1
+  .fini_array :    { PROVIDE_HIDDEN(__fini_array_start = .); KEEP(*(SORT(.fini_array.*))) KEEP(*(.fini_array*)) PROVIDE_HIDDEN(__fini_array_end = .); } > SRAM1
 
   _sidata = LOADADDR(.data);
   .data :
@@ -51,7 +49,7 @@ SECTIONS
     *(.data*)
     . = ALIGN(4);
     _edata = .;
-  } > DTCM AT > QSPI
+  } > DTCM
 
   .bss (NOLOAD) :
   {

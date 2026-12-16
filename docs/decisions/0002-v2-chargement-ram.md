@@ -1,5 +1,7 @@
 # 0002 — V2 d'abord, premier code exécuté en RAM
 
+> **Remplacé par [ADR 0014](0014-v3-only-active-target.md)** (2026-12-16) : la V2 est une cible historique.
+
 Statut : accepté (2026-12-15)
 
 ## Contexte
