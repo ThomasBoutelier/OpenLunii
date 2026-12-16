@@ -39,7 +39,9 @@ described by hardware profiles (`firmware/boards/lunii-v3/ol_v3_profile.c`),
 selected explicitly; see docs/hardware/lunii-v3/compatibility.md.
 V2 = legacy (tag `v2-final`, docs/hardware/legacy/); V1 left the goals.
 Devices: `v3-a` = the maintainer's V3 (end-of-life, RAM only; destructive
-research admitted under ADR 0014 point 8 only).
+research admitted under ADR 0014 point 8 only). Firmware 3.1.5; faulty
+volume knob; since 2026-12-16 fully expendable for the installation study:
+writing and deleting on its storage is allowed (stories backed up).
 
 The maintainer is a systems/DevOps engineer, new to embedded: every
 physical manipulation must be described step by step

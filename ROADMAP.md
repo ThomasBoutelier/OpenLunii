@@ -12,11 +12,14 @@ Cible active : **Lunii V3 uniquement**. La V2 est une cible historique (tag `v2-
 Suspendus pendant l'étude : pilotes complets, nouvelles applications,
 optimisations mémoire, SDK, fonctionnalités Audiobookshelf.
 
-- ✅ Cartographie des interfaces et matrice de faisabilité ([feasibility-study.md](docs/installation/feasibility-study.md)) — **conclusion : aucune méthode non invasive documentée n'installe un firmware tiers sur une V3 sans la coopération du constructeur** (signature ECDSA vérifiée par le bootloader pour toute mise à jour ; DOC, analyses communautaires)
-- 🧪 Outil d'observation en lecture seule USB + stockage (`tools/diagnostics/lunii_observe.py`), testé sur ordinateur, jamais lancé sur une Lunii
-- 🧪 Programme minimal de validation `lunii-v3-hello-ram` (UART4 + rétroéclairage), compilé et vérifié hors ligne
-- ⏳ Expériences E1–E7 sur nos propres V3 (identité USB, version, synchronisation et mise à jour officielles observées)
-- ⏳ Questions au constructeur (§7 de l'étude) : à envoyer par le mainteneur
+Exigence (2026-12-16) : ni démontage ni programmateur externe ; la perte du firmware officiel, des données et du retour au système Lunii est acceptable (un déverrouillage constructeur avec effacement complet conviendrait).
+
+- ✅ Cartographie des interfaces et matrice de faisabilité ([feasibility-study.md](docs/installation/feasibility-study.md)) — **aucune méthode documentée identifiée** dans les sources étudiées et les interfaces observées (absence de méthode identifiée, pas une preuve d'impossibilité) ; seule voie identifiée : le constructeur
+- ✅ Premières observations sur une vraie V3 en USB, 2026-12-16 ([experiments-v3.md](docs/installation/experiments-v3.md)) : une seule interface stockage de masse (aucune DFU/CDC/HID), firmware 3.1.5, inventaire sans écriture (compteur macOS à 0)
+- ✅ Outil d'observation en lecture seule (`tools/diagnostics/lunii_observe.py`) testé sous macOS sur la Lunii branchée
+- 🧪 Programme minimal `lunii-v3-hello-ram`, console UART seule (rétroéclairage non piloté), compilé et vérifié hors ligne
+- ⏳ Expériences X4–X8 avec le mainteneur (débranchement, appareil éteint, démarrage, version affichée, synchronisation)
+- ⏳ Questions à Lunii et à l'auteur de Lunii_v3.RE (§7 de l'étude) : à envoyer par le mainteneur
 
 ## Jalons matériels (ordre strict, AGENTS.md)
 

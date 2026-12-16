@@ -4,9 +4,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
-- Installation feasibility study for the V3 (interface map, feasibility matrix, experiments, limitations, questions for the manufacturer): no documented non-invasive method installs third-party firmware without manufacturer cooperation. Now the immediate priority.
-- `tools/diagnostics/lunii_observe.py`: read-only USB and storage observation (serials redacted, `.md` header only, snapshots and diffs).
-- `lunii-v3-hello-ram`: minimal validation program (BSP only; UART4 ticks, blinking backlight).
+- Installation feasibility study for the V3 (interface map, feasibility matrix, limitations, questions for Lunii and for the author of Lunii_v3.RE), with first experiments on a real V3 over USB (`docs/installation/experiments-v3.md`): only a mass-storage interface, firmware 3.1.5. No documented method identified (not a proof of impossibility). Requirement relaxed: data and official firmware need not be kept. Now the immediate priority.
+- `tools/diagnostics/lunii_observe.py`: read-only USB and storage observation, tested on macOS with a plugged V3 (cached USB descriptors and endpoints, Lunii identity check of the volume, device write counter, serials redacted, bounded `.md` reads, errors recorded, incomplete snapshots refused in diffs, no overwrite).
+- `lunii-v3-hello-ram`: minimal validation program (BSP only; UART4 ticks only, backlight not driven).
 - ADR 0014: the V3 becomes the only actively developed target; V2 and V1 become legacy (tag `v2-final`, docs/hardware/legacy/, revival guide). V2 board, QSPI layouts, dual-boot budget, V2 bootloader CRC tool and V2 backup tool removed from `main`.
 - Lunii V3 board with central hardware profiles (amplifier PAM8019/MAX9792, charger MCP73833/BQ25170), explicit `OL_V3_PROFILE` selection checked against the PD3/PD4 straps; amplifier diagnostics refuse a mismatch. Images `lunii-v3-*-ram`.
 - RAM-only V3 memory budget (whole application in SRAM), `load_regions` in budget files.
