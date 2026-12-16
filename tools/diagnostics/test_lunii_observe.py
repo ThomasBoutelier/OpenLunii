@@ -168,6 +168,27 @@ class StorageTests(unittest.TestCase):
         self.assertFalse(inv["complete"])
         self.assertIn("INCOMPLETE", obs.report_storage(inv))
 
+    def test_update_names_are_root_only_and_never_opened(self):
+        names = ("FA.BIN", "fa.bin.tmp", "fa_d.bin", "fad.bin")
+        for name in names:
+            (self.root / name).write_bytes(b"fixture")
+        (self.root / ".content" / "fa.bin").write_bytes(b"fixture")
+        with unittest.mock.patch.object(obs.os, "open", wraps=os.open) as op, \
+                unittest.mock.patch.object(io, "open", wraps=io.open) as path_op, \
+                unittest.mock.patch("builtins.open", wraps=open) as builtin_op:
+            inv = obs.inventory(self.root, allow_writable=True)
+        for spy in (op, path_op, builtin_op):
+            for call in spy.call_args_list:
+                self.assertNotIn(Path(call.args[0]).name.lower(), obs.UPDATE_NAMES)
+        report = obs.report_storage(inv)
+        for name in names:
+            self.assertEqual(obs.root_classification(name), "lunii")
+            self.assertIn(name + " present", report)
+        self.assertNotIn(".content/fa.bin present", report)
+        self.assertIn("sensitive", report)
+        inv["files"]["fa_d.bin"]["symlink"] = True
+        self.assertNotIn("fa_d.bin present", obs.report_storage(inv))
+
     def test_diff_reports_update_file(self):
         a = obs.inventory(self.root, allow_writable=True)
         b = json.loads(json.dumps(a))
@@ -444,6 +465,19 @@ class IoregTests(unittest.TestCase):
         self.assertEqual(result[0]["media"][1]["volume"]["ReadOnlyVolume"], True)
         self.assertNotIn("secret", output.getvalue())
         self.assertNotIn("VolumeUUID", output.getvalue())
+
+    def test_empty_usb_sources_are_inconclusive(self):
+        with unittest.mock.patch.object(obs.subprocess, "run", return_value=
+                subprocess.CompletedProcess([], 0, b"")):
+            with self.assertRaisesRegex(OSError, "presence is unknown"):
+                obs.locate()
+            with self.assertRaisesRegex(OSError, "volume data"):
+                obs.diskutil_info("fixture")
+        with unittest.mock.patch.object(obs, "cached_usb_descriptors", return_value=[]), \
+                redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+            obs.main(["usb", "--json"])
+        self.assertEqual(json.loads(out.getvalue()), [])
+        self.assertIn("presence is unknown", err.getvalue())
 
     def test_plist_command_wrappers(self):
         import plistlib
