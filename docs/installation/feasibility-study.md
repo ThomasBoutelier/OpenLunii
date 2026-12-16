@@ -1,40 +1,84 @@
 # Installation feasibility study — Lunii V3
 
-Date: 2026-12-16. Question: **can a general-public user install OpenLunii on
-a Lunii V3 without opening it, using mechanisms compatible with the
-device's existing security?** This is an interoperability study of
-documented interfaces, not vulnerability research: no exploit, no bypass of
-cryptographic checks, no change to hardware protections (AGENTS.md,
-ADR 0013, ADR 0014).
+Last update: 2026-12-16 (first observations on a real V3 over USB,
+[experiments-v3.md](experiments-v3.md)).
+
+Question: **can a general-public user install OpenLunii on a Lunii V3
+without opening it and without an external programmer?** This is an
+interoperability study of documented and observable interfaces, not
+vulnerability research: no exploit, no bypass of cryptographic checks, no
+change to hardware protections by our own means (AGENTS.md, ADR 0013,
+ADR 0014).
 
 Statuses (docs/hardware/README.md): **DOC** public documentation or
 published community analysis; **DOC-D** our reading of the decompiled
 official firmware; **EXP** observed on our own device; **HYP** hypothesis;
 **INC** unknown. "R2" = the community analysis Lunii_v3.RE (ANALYSIS_v3.md,
-HARDWARE_v3.md, CIPHERING_v3.md); "QT" = the Lunii.QT application source.
-Neither is official Lunii documentation; no official Lunii document on
-firmware update or recovery internals was found.
+HARDWARE_v3.md, CIPHERING_v3.md); "QT" = the Lunii.QT application source;
+"Notice" = the official V3 user manual ("Ma Fabrique à Histoires", modèle 3).
 
-## Conclusion
+## 1. Requirements (scope)
 
-**No documented non-invasive method lets a user run third-party firmware
-on a Lunii V3 while keeping its security mechanisms.** Every official path
-that writes the main firmware (USB, SD card, backup image) ends in the same
-bootloader check: SHA-256 + ECDSA secp256r1 signature with a key held by
-the manufacturer (DOC, R2). The paths that do run our code (SWD in RAM,
-system bootloader, bootloader replacement) all require opening the device,
-and the permanent ones erase the device-unique data (DOC, RM0431, R2).
+Required: no opening of the device, no external programmer (no SWD probe,
+no BOOT0 strap, no soldering), a procedure a non-expert can follow.
 
-The only non-invasive route we identified that is compatible with the
-security design is **manufacturer cooperation** (questions at the end);
-whether the manufacturer would offer it, and on what terms, is INC. The project does not
-try to solve this limitation by circumventing protections.
+**Not required any more** (decision of the maintainer, 2026-12-16): keeping
+the official firmware, the user data, the manufacturer's device-specific
+data, the official bootloader, or the possibility to go back to the Lunii
+system. A manufacturer procedure that unlocks the device **with a full
+erase** therefore meets the requirements.
 
-What remains useful without the manufacturer: content management, Wi-Fi
-configuration and official-firmware restoration by independent software
-(already done by Lunii.QT), and OpenLunii development on opened devices.
+Still excluded by the project rules: exploiting a defect, bypassing a
+signature or encryption check, changing protections by any means other
+than one provided by the manufacturer, intercepting TLS traffic, using the
+factory test mode.
 
-## 1. Interface map
+## 2. Conclusion
+
+**In the sources studied and on the interfaces observed, we found no
+documented method that runs third-party firmware on a Lunii V3 without
+opening it.** This is the absence of an identified method, **not a proof of
+technical impossibility**:
+
+- What we know (DOC, R2, firmware 3.1.2/3.1.3): every official path that
+  writes the main firmware (`fa.bin` on the storage, backup image) ends in
+  the bootloader's SHA-256 + ECDSA signature check, with a key held by the
+  manufacturer. The relaxed requirements do not change this: accepting the
+  loss of data does not give access to a path that skips the signature.
+- What we observed (EXP, firmware 3.1.5): over USB the device exposes one
+  USB mass-storage interface and nothing else (no DFU, serial, HID or
+  vendor interface); see §4.
+- What the manufacturer documents for users (DOC, Notice): updates arrive
+  over Wi-Fi during synchronisation; the USB socket is documented for
+  charging; factory reset goes through the mobile application and erases
+  contents and settings; repairs go through the after-sales service
+  ("ne doit pas être ouverte sans avis du SAV"). No recovery, unlock or
+  developer mode is documented.
+- With erase accepted, the classic unlock (RDP 1 → 0, full erase) would fit
+  the requirements, but its only known triggers need the debug port or the
+  system bootloader (BOOT0), i.e. opening the device (DOC, RM0431, AN2606).
+
+What would change the conclusion: a manufacturer unlock or signing
+procedure (questions §7), a documented maintenance mode, or new public
+analyses of firmware ≥ 3.1.5. What remains useful without them: content
+management and Wi-Fi configuration by independent software (already done
+by QT), and OpenLunii development on opened devices.
+
+### Exact limits of what was studied
+
+- Internals come from community analyses of bootloader v3.0 and firmware
+  3.1.2/3.1.3; the device observed runs **3.1.5** (EXP), not analysed.
+  Behaviour may have changed.
+- Observed: the USB normal mode (device switched on, main firmware), cached
+  USB descriptors, the mass-storage volume read-only. **Not observed yet**:
+  the device switched off or booting, the backup firmware mode, the BOS
+  descriptor (not read, to avoid opening the device handle), Wi-Fi, the
+  ESP32, the mobile application.
+- Not studied: the mobile application internals, the manufacturer backend
+  beyond what R2 documents, Lunii's online FAQ beyond the manual.
+- One device observed so far.
+
+## 3. Interface map
 
 Capabilities: C = communication, F = file transfer, Cfg = configuration,
 U = official update, R = recovery, P = third-party programming authorised
@@ -42,153 +86,126 @@ by the manufacturer.
 
 | Interface | Physical access | C | F | Cfg | U | R | P | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| USB-C, USB mass storage (STM32 OTG on PB14/PB15) | external, no opening | yes | yes: content packs, `.md`, `.pi`, `fa.bin` | via files (`.md`, `.cfg`, `.pi`) | yes: copy `fa.bin`, reboot with USB plugged | yes: backup firmware exposes mass storage to reload the main firmware | **no** | VID:PID 0483:A341 mass storage (EXP, v3-a); file layout and `.md` (DOC, QT); update steps and backup firmware (DOC, R2); PB14/PB15 (DOC-D) |
-| microSD card (SDMMC2) | inside the case (removal = opening, INC whether socketed) | — | same files as USB | same | `fa.bin` read by the bootloader **only if USB is plugged** | — | **no** | DOC, R2 boot logs |
-| Wi-Fi access point (ESP32, onboarding) | radio, no opening | yes: JSON over TCP 192.168.4.1:3334 | no | yes: `LINK_FAH`, `SCAN_WIFI`, `LIST_WIFI`, `ADD_WIFI`, `REMOVE_WIFI`, `FACTORY_RESET` | no command documented | `FACTORY_RESET` (settings) | **no** | DOC, R2 "Wifi" |
-| Wi-Fi station → manufacturer backend | radio | yes (HTTPS) | content sync | account linking | endpoint `GET /devices/<SNU>/firmware?installed=<v>` exists; whether the device downloads updates by itself is INC | INC | **no** (signature still checked by the bootloader) | DOC, R2 "Backend" |
-| Official desktop/mobile application | — | through USB and Wi-Fi above | yes | yes | yes: per-device `fa.<SNU>.v3xx.bin` from the backend, authenticated user | INC | **no** | DOC, QT `firmware.py` |
-| ESP32 internal link (SDIO on SDMMC1, ESP-AT) | inside only | STM32 ↔ ESP32 | — | — | ESP-IDF OTA partitions `ota_0`/`ota_1` exist | INC | not exposed to the owner | DOC (R2 boot log), DOC-D (pins) |
-| ESP32 UART0 / download mode (strapping pins) | inside only | yes | ESP32 flash | — | — | — | manufacturer authorisation INC; would not run code on the STM32 (HYP) | DOC (Espressif); location on the PCB INC |
-| UART4 console (STM32) | pads inside | bootloader and firmware logs | — | — | — | — | **no** | DOC (R2 logs, pads photo) |
-| Factory test mode (shell on the console) | inside | yes | — | yes (factory) | — | — | factory personalisation and test interface; **out of scope, never used** | DOC, R2 "Test Mode" |
-| NFC (ST25DV, I2C1) | radio | INC | INC | INC | — | — | **no** | DOC, R2; DOC-D (bus) |
-| SWD / JTAG | pads inside | yes | RAM only under RDP 1 (HYP: not yet tried on a V3) | — | — | — | manufacturer authorisation INC; dev only (milestone 1) | DOC (RM0431); pad continuity EXP on v3-a |
-| STM32 system bootloader (BOOT0) | BOOT0 pin inside (INC whether reachable) | USART1 PA9/PA10, USART3 PC10/PC11, USB DFU PA11/PA12, I2C, SPI | under RDP 1: read, write and go refused | — | — | "readout unprotect" = **mass erase** | **no** | DOC (AN2606, AN3155, AN3156; ST forum); see §3 |
+| USB-C, mass storage (STM32 OTG HS, PB14/PB15) | external | yes | yes: content, `.md`, `.pi`, `fa.bin` | via files (`.cfg`, `.bgt`, `cmd`) | bootloader applies `fa.bin` only if USB is plugged (DOC, R2); not the user path in the Notice | backup firmware exposes mass storage (DOC, R2) | **no** | only interface exposed (EXP, §4); file roles (DOC, R2/QT); USB documented for charging (DOC, Notice); pins (DOC-D) |
+| `cmd` file on the storage | external (USB) | one-way commands | — | 4 commands: set/reset onboarding, create, delete (device-key encrypted) | no | no | **no** | DOC, R2 "cmd" |
+| microSD card (SDMMC2) | inside | — | same files | same | same | — | **no** | DOC, R2 |
+| Wi-Fi access point (ESP32, association mode) | radio | yes: JSON over TCP 192.168.4.1:3334 | no | `LINK_FAH`, `SCAN_WIFI`, `LIST_WIFI`, `ADD_WIFI`, `REMOVE_WIFI`, `FACTORY_RESET` | no command documented | `FACTORY_RESET` (contents and settings) | **no** | DOC, R2; association mode and factory reset through the app (DOC, Notice) |
+| Wi-Fi station → manufacturer backend | radio | yes (HTTPS) | content sync | account linking | **yes, user path**: "passe automatiquement en mode Synchronisation pour effectuer ses mises à jour" | INC | **no** (bootloader check) | DOC, Notice; endpoint (DOC, R2) |
+| Official mobile application | — | via Wi-Fi | yes | yes | triggers the sync | factory reset | **no** | DOC, Notice |
+| ESP32 internal link (SDIO, ESP-AT) | inside | STM32 ↔ ESP32 | — | — | OTA partitions exist | INC | not exposed | DOC (R2), DOC-D |
+| ESP32 UART0 / download mode | inside | yes | ESP32 flash | — | — | — | would not run code on the STM32 (HYP) | DOC (Espressif) |
+| UART4 console (STM32) | pads inside | logs | — | — | — | — | **no** | DOC (R2) |
+| Factory test mode | inside | yes | — | factory | — | — | **out of scope, never used** | DOC, R2 |
+| NFC (ST25DV) | radio | INC | INC | INC | — | — | **no** | DOC, R2 |
+| SWD | pads inside | yes | RAM only under RDP 1 (HYP) | — | — | — | dev only | DOC (RM0431); pads EXP on v3-a |
+| STM32 system bootloader (BOOT0) | inside | USART1/3, DFU on PA11/PA12 | refused under RDP 1 | — | — | unprotect = mass erase | **no** | DOC (AN2606, AN3155) |
+| Buttons (Home, OK, Pause, wheel) | external | — | — | settings menu (Home 3 s), sync (OK 3 s), "About" shows the firmware version | sync | — | **no** | DOC, Notice; no boot-time combination documented |
 
-Notes:
-- The Lunii USB connector is wired to PB14/PB15 (DOC-D), not to PA11/PA12
-  where the system bootloader's DFU listens (DOC, AN2606/AN4946): even with
-  BOOT0 asserted, DFU through the Lunii USB-C socket is **not expected**
-  (HYP, to confirm on the schematic).
-- USART3 on PC10/PC11 goes to the ESP32 SDIO lines on the V3 (DOC-D), not to
-  an external connector.
-- The Wi-Fi access point SSID contains the device serial number (DOC, R2):
-  never record it in logs or documents.
+## 4. Observations on a real V3 (summary)
 
-## 2. Official update and recovery, as documented
+Details, commands and limits: [experiments-v3.md](experiments-v3.md).
 
-From R2 (bootloader v3.0, firmware 3.1.x), DOC:
-
-1. The bootloader checks the battery, then **only if USB is plugged**
-   mounts the SD card and looks for `fa.bin`.
-2. `fa.bin` is AES-CBC encrypted; QT downloads it per device
-   (`fa.<SNU>.v3xx.bin`), consistent with a per-device key (DOC, QT;
-   CIPHERING_v3 "Device Key").
-3. The bootloader decrypts it, checks SHA-256 + ECDSA, and only then
-   erases and writes the main firmware (QSPI 0x90000000), deletes the file.
-4. At every boot it checks the main firmware signature; on failure it
-   checks and copies the **backup firmware** (QSPI 0x100000, a minimal
-   3.1.2 whose role is to expose USB mass storage for a reload).
-5. No anti-rollback: any **signed** official version can be installed.
-
-Consequence: transfer (copying `fa.bin`) is open to anyone; programming is
-done only by the bootloader; authorisation to execute requires the
-manufacturer's signature. The three steps are distinct, and only the last
-one blocks.
-
-## 3. Feasibility matrix of programming methods
-
-| Method | No opening | Runs our code | Keeps device data | Manufacturer-authorised | Verdict |
-|---|---|---|---|---|---|
-| Official `fa.bin` over USB mass storage | yes | **no** (signature) | yes | yes | official firmware only |
-| Backup firmware recovery | yes | no | yes | yes | restores official firmware only |
-| Downgrade to an older signed firmware | yes | no | yes | yes (no anti-rollback) | official firmware only |
-| Wi-Fi / backend update | yes | no (same bootloader check) | yes | yes | official firmware only; device-side behaviour INC |
-| ESP32 OTA / ESP-AT update | yes (if exposed) | not on the STM32 | INC | INC | does not address STM32 execution |
-| Independent software reproducing the official app (content, Wi-Fi setup, official firmware download for one's own device) | yes | no | yes | interoperability | useful, already done by QT; does not install OpenLunii |
-| SWD load in RAM | **no** | HYP (milestone 1 will tell), until reset | yes | INC | development only |
-| STM32 system bootloader | **no** (BOOT0) | no under RDP 1 | unlocking erases | INC | rejected |
-| Bootloader replacement (RDP 1 → 0) | **no** | yes, permanently (DOC, R2) | **no** (keys, serial erased) | INC | research on `v3-a` only (ADR 0014 point 8) |
-| Firmware signed by the manufacturer, or an official unlock mode | yes | yes | INC (depends on the mode offered) | **needs agreement** | only compatible non-invasive route identified (HYP: none exists today) |
-
-## 4. Experiments possible now (no probe, no opening)
-
-On our own devices. The **observation** itself is read-only, with
-`tools/diagnostics/lunii_observe.py` (volume mounted read-only, serial
-numbers redacted, `.md` read on its first 8 bytes only, outputs under
-`bench-results/`, ignored by Git). E4, E5 and E7 also involve **official
-actions that change the device's state** (a synchronisation, an official
-firmware update, an onboarding): they are ordinary owner operations, but
-each one is done only with the maintainer's explicit go, case by case, on
-the device chosen for it, after a `snapshot`.
-
-| # | Experiment | Command / action | Answers |
+| # | Hypothesis | Result | Status |
 |---|---|---|---|
-| E1 | USB identity and interfaces | `lunii_observe.py usb` (Linux also lists interface classes) | is it only mass storage? any DFU/CDC/HID interface? (EXP) |
-| E2 | Firmware version | mount read-only, `lunii_observe.py storage <mount>` | V3 model and firmware version from `.md` |
-| E3 | Storage layout | same | files and folders the official software relies on |
-| E4 | Official synchronisation | `snapshot` before, sync with the official app, `snapshot` after, `diff` | which files the official app writes |
-| E5 | Official update (state change, explicit go) | `snapshot` around an official update offered by the official application | `fa.bin` appears, size, removed after install (consistent with R2?) |
-| E6 | Behaviour without USB (state change possible, explicit go) | during E5, before plugging USB: reboot with the official `fa.bin` present | confirm "update only with USB plugged" (EXP) |
-| E7 | Wi-Fi onboarding, user-visible steps (state change, explicit go) | follow the official onboarding; note screens and timings only | which steps an independent tool would reproduce; **do not record the SSID** (serial) |
+| H1 | Over USB the V3 exposes only mass storage | confirmed: 1 configuration, 1 interface (class 08 / SCSI 06 / Bulk-Only 0x50), endpoints 0x81 bulk IN and 0x01 bulk OUT (512 B), no alternate setting, no DFU / CDC / HID / vendor interface | EXP |
+| H2 | DFU is reachable through the Lunii USB-C socket | invalidated in normal mode (no DFU runtime interface, EXP); system-bootloader DFU uses other pins (DOC-D) and needs BOOT0 | EXP + DOC-D |
+| H3 | The USB stack is ST's USB device library (MSC class) | consistent: SCSI identity "STM / Product / 0.01", endpoint numbers, string indexes 4/5, self-powered 100 mA, bcdUSB 2.01 | HYP (strong) |
+| H4 | Link speed | 480 Mb/s (high speed, internal HS PHY of the F730) | EXP |
+| H5 | Firmware version readable without secrets | `.md` header: V3 layout (md version 6), firmware **3.1.5** | EXP |
+| H6 | Storage layout matches R2 | root files `.md .pi .cfg .bgt .logo version uplugged etc/ .content/` present; `wifi.prefs` absent | EXP |
+| H7 | Read-only observation writes nothing | macOS block-storage write counter: 0 bytes / 0 operations before and after full inventories | EXP |
+| H8 | A writable mount on a Mac leaves traces | `.fseventsd`, `.Spotlight-V100`, `._.pi` present (dated 2025, before this study) | EXP |
+| H9 | The device downloads firmware updates by itself | yes, during Wi-Fi synchronisation (Notice); how it is applied given "USB plugged only" (R2) is INC | DOC / INC |
+| H10 | A user recovery or unlock mode is documented | not in the official manual | DOC (absence) |
 
-Not done: interception of TLS traffic, sending test-mode or factory
-commands, modifying `.md` or any system file, ESP32 download mode.
+Pending experiments, which need the maintainer: [experiments-v3.md §Next](experiments-v3.md#next-experiments).
 
-## 5. Minimal validation program
+## 5. Feasibility matrix of programming methods
+
+"Allowed" = within the project rules (§1). The **keeps data** column is
+informational only: it is no longer a requirement.
+
+| Method | No opening, no programmer | Runs our code | Keeps data (info) | Allowed | Verdict |
+|---|---|---|---|---|---|
+| Official `fa.bin` (USB storage or Wi-Fi) | yes | **no** (signature) | yes | yes | official firmware only |
+| Backup firmware recovery | yes | no | yes | yes | official firmware only |
+| Downgrade to an older signed firmware | yes | no | yes | yes | official firmware only |
+| Factory reset (app, `FACTORY_RESET`) | yes | no | no | yes | erases contents and settings, not protections (DOC, R2/Notice) |
+| `cmd` file commands | yes | no | — | yes | no firmware command (DOC, R2) |
+| ESP32 OTA / ESP-AT | yes (if exposed) | not on the STM32 | INC | INC | does not address STM32 execution |
+| SWD load in RAM | **no** | HYP, until reset | yes | yes (dev) | development only |
+| STM32 system bootloader | **no** (BOOT0) | after mass erase only | no | only as a manufacturer-like documented procedure (INC) | invasive |
+| RDP 1 → 0 then our bootloader | **no** (SWD) | yes, permanently | no | `v3-a` only (ADR 0014 point 8) | invasive; acceptable loss, not acceptable access |
+| Manufacturer signature, or manufacturer unlock with full erase | yes | yes | no (acceptable) | **needs the manufacturer** | the only route identified that fits §1 |
+
+## 6. Minimal validation program
 
 `firmware/boards/lunii-v3/hello_main.c` → `build/firmware/lunii-v3-hello-ram.elf`
-(≈ 4 KiB). It depends on the BSP only (no app manager, MP3, FatFs, network
-or hardware profile), prints `tick N` on UART4 every second and blinks the
-backlight (PE9) at 1 Hz with a 10 % duty cycle during the visible half (the
-safe backlight drive is not validated). Verified offline: builds with `-Werror`, the
-post-build guard confirms every loadable section is in SRAM, `nm` shows no
-application, MP3, FatFs, network or profile symbol. It will run only through
-the RAM loader on the opened development device (or an authorised STM32F72x
-board), **never installed on a locked Lunii**.
+(≈ 4 KiB): BSP only (no app manager, MP3, FatFs, network or profile);
+prints `tick N` on UART4 every second. **UART only**: the backlight (PE9)
+is deliberately not driven, because its circuit and safe drive (PWM
+frequency, per-device maximum level stored at 0x0800BE98, DOC R2) are not
+documented and a low duty cycle alone does not bound the peak current.
+Verified offline: builds with `-Werror`, the post-build guard confirms every
+loadable section is in SRAM, `nm` shows no application, MP3, FatFs,
+network, profile or GPIO-output symbol. It is meant for a development
+platform prepared by a documented method (opened `v3-a` with SWD, or an
+authorised STM32F72x board), **never for a locked Lunii**.
 
-## 6. Technical limitations identified
+## 7. Questions
 
-1. Main firmware execution requires a manufacturer ECDSA signature (DOC, R2).
-2. Updates are AES-encrypted, apparently per device (DOC, QT/R2).
-3. RDP 1: no debugger access to internal flash; leaving it erases the
-   bootloader and device data (DOC, RM0431).
-4. System bootloader: needs BOOT0 (inside), its DFU pins are not the Lunii
-   USB pins (HYP), and under RDP 1 it refuses read/write/go (DOC).
-5. ESP32: no owner-facing programming interface documented; reprogramming it
-   would not change what the STM32 executes (HYP, architecture).
-6. Recovery always restores official, signed firmware.
-7. All sources on internals are community analyses, not manufacturer
-   documentation; facts can differ between firmware versions.
+### For Lunii
 
-## 7. Questions for the manufacturer
-
-1. Do you allow owners to install community firmware on devices they own,
-   for example on devices no longer supported?
+1. Do you offer, or would you offer, an **unlock procedure with full erase**
+   (for example for devices out of warranty or end of life), after which the
+   owner may install any firmware? Loss of data, of the official firmware
+   and of the return path is acceptable to us.
 2. Would you sign, or provide a signing path for, an open-source firmware
-   (GPL-3.0) after review, possibly with an explicit warning screen?
-3. Is there, or could there be, an official "developer/unlock" mode that
-   accepts unsigned firmware after a user confirmation, while keeping the
-   device data and the ability to restore official firmware?
-4. Could the bootloader public key or verification policy be documented,
-   so an independent installer can at least verify images before transfer?
-5. Is there an official recovery procedure (beyond the backup firmware)
-   that restores a device after any failed installation?
-6. Can the device-unique data (keys, serial) be backed up by the owner, or
-   restored by you, if a device is unlocked?
-7. Does the device download firmware updates over Wi-Fi by itself, or only
-   through the application and USB?
-8. Is the ESP32 firmware updated over the air, and is it locked (secure
+   (GPL-3.0) after review?
+3. Is there a maintenance or recovery mode reachable by the owner (button
+   combination, file, USB mode) that we should know about, and is it
+   documented?
+4. How is a firmware downloaded over Wi-Fi applied, given that the
+   bootloader looks for the update file only when USB is plugged (as
+   described by community analyses)?
+5. Is the ESP32 firmware updated over the air, and is it locked (secure
    boot, flash encryption)?
-9. End-of-life policy: when a model stops being supported, would you
-   release signing keys or an unlock tool so devices can live on?
-10. What use of your trademarks would you accept for a compatible,
-    clearly independent project?
+6. End-of-life policy: when a model stops being supported, would you
+   release signing keys or an unlock tool?
+7. What use of your trademarks would you accept for a compatible, clearly
+   independent project?
+
+### For the author of Lunii_v3.RE
+
+1. Which bootloader and main firmware versions were analysed? Have you looked
+   at 3.1.4 / 3.1.5, and did the update flow or the USB descriptors change?
+2. Is the "update only when USB is plugged" condition still true, and how
+   does a Wi-Fi-downloaded update get applied?
+3. Does the backup firmware expose the same USB identity (VID/PID, SCSI
+   strings) as the main firmware?
+4. Does the bootloader itself ever enumerate on USB?
+5. Is anything known about an official unlock, erase or service procedure
+   (other than the factory test mode)?
+6. Is the backlight circuit (driver, PWM frequency used by the firmware,
+   meaning of the per-device maximum level) documented somewhere?
+7. Are the `.md` hardware version fields (offsets 0x38/0x3C) big-endian, and
+   do they map to the board revision straps PD0/PD1/PD3/PD4?
 
 ## Sources
 
-- Lunii_v3.RE (R2): ANALYSIS_v3.md (upgrade steps, backup firmware, test
-  mode, Wi-Fi, backend), HARDWARE_v3.md, CIPHERING_v3.md — local clone,
-  not redistributed.
-- Lunii.QT: `pkg/api/device_lunii.py` (`.md` layout), `pkg/api/firmware.py`
-  (per-device firmware download) — local clone.
-- ST [AN2606](https://www.st.com/resource/en/application_note/cd00167594-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf)
-  (system memory boot mode), [AN4946](https://www.st.com/resource/en/application_note/an4946-migration-of-microcontroller-applications-between-stm32f72xxxf73xxx-and-stm32f74xxxf75xxx-microcontrollers-stmicroelectronics.pdf)
-  (F72x/F73x bootloader pins), [AN3155](https://www.st.com/resource/en/application_note/an3155-usart-protocol-used-in-the-stm32-bootloader-stmicroelectronics.pdf)
-  (USART bootloader protocol, readout unprotect); RDP behaviour also
-  discussed on the [ST community](https://community.st.com/t5/stm32-mcus-security/once-in-the-system-bootloader-is-there-a-way-to-update-a-readout/m-p/242341).
-  To re-check against the current revisions before relying on details.
-- RM0431 (STM32F72x/73x reference manual): RDP levels.
-- Espressif: ESP32 boot modes and ESP-IDF OTA (public documentation);
-  ESP-AT command set.
-- Observations on `v3-a` (EXP): docs/hardware/lunii-v3/hardware.md.
+- Notice "Ma Fabrique à Histoires, modèle 3" (official user manual, PDF
+  distributed by retailers): buttons, Wi-Fi synchronisation and updates,
+  factory reset through the application, repair through the after-sales
+  service. Read 2026-12-16; not redistributed.
+- Lunii_v3.RE (R2): ANALYSIS_v3.md (SD files including `cmd` and `version`,
+  `.md` layout, upgrade steps, backup firmware, test mode, Wi-Fi, backend),
+  HARDWARE_v3.md, CIPHERING_v3.md — local clone, not redistributed.
+- Lunii.QT: `pkg/api/device_lunii.py`, `pkg/api/firmware.py` — local clone.
+- ST [AN2606](https://www.st.com/resource/en/application_note/cd00167594-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf),
+  [AN4946](https://www.st.com/resource/en/application_note/an4946-migration-of-microcontroller-applications-between-stm32f72xxxf73xxx-and-stm32f74xxxf75xxx-microcontrollers-stmicroelectronics.pdf),
+  [AN3155](https://www.st.com/resource/en/application_note/an3155-usart-protocol-used-in-the-stm32-bootloader-stmicroelectronics.pdf);
+  [ST community](https://community.st.com/t5/stm32-mcus-security/once-in-the-system-bootloader-is-there-a-way-to-update-a-readout/m-p/242341)
+  on RDP. RM0431 (RDP levels).
+- Espressif: ESP32 boot modes, ESP-IDF OTA, ESP-AT.
+- Our observations: [experiments-v3.md](experiments-v3.md) (raw captures kept
+  locally under `bench-results/`, never in Git).

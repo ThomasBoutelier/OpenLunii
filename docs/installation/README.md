@@ -49,9 +49,12 @@ Three different things must never be confused:
 ## Feasibility study
 
 Interface map, feasibility matrix, experiments, limitations and questions for
-the manufacturer: [feasibility-study.md](feasibility-study.md). Conclusion
-(2026-12-16): no documented non-invasive method runs third-party firmware
-while keeping the security mechanisms; only manufacturer cooperation would.
+the manufacturer: [feasibility-study.md](feasibility-study.md); experiments
+on a real V3: [experiments-v3.md](experiments-v3.md). Conclusion
+(2026-12-16): in the sources studied and on the interfaces observed, no
+documented method runs third-party firmware without opening the device
+(an absence of identified method, not a proof of impossibility); the only
+route identified is the manufacturer (signature, or unlock with full erase).
 
 ## Research tracks (none validated)
 
