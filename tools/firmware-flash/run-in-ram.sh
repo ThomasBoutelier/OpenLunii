@@ -4,14 +4,14 @@
 #
 # Étapes :
 #   1. vérifie que l'ELF ne contient AUCUN segment chargeable hors RAM ;
-#   2. identifie le MCU (lecture seule) et refuse tout autre que STM32F730x8/RDP 0 ;
+#   2. identifie le MCU (lecture seule) et refuse tout autre que STM32F730x8/RDP 1 ;
 #   3. lance OpenOCD (gdb_flash_program disable : GDB ne peut pas écrire en
 #      flash), met le cœur en pause dès le reset (avant le bootloader
 #      Lunii), charge l'ELF en RAM, positionne SP/PC sur sa table de vecteurs ;
 #   4. détache GDB : le programme tourne ; la console sort sur UART4.
 # Un reset ou une coupure d'alimentation redémarre le firmware d'origine.
 #
-# Usage : tools/firmware-flash/run-in-ram.sh build/firmware/lunii-v2-bringup-ram.elf
+# Usage : tools/firmware-flash/run-in-ram.sh build/firmware/lunii-v3-bringup-ram.elf
 set -euo pipefail
 
 ELF="${1:?usage : $0 <firmware-ram.elf>}"
@@ -24,12 +24,9 @@ CFG="$ROOT/tools/firmware-flash/openocd/lunii-swd.cfg"
 # 1. Garde-fou : RAM uniquement (0x20000000-0x20040000).
 python3 -I "$ROOT/scripts/check_elf_regions.py" --readelf "$READELF" "$ELF" 0x20000000-0x20040000
 
-# 2. Identification sans halt. Cible V2 (défaut) : STM32F730x8 + RDP 0.
-#    Cible V3 (OL_TARGET=v3, ADR 0013) : STM32F730x8 + RDP 1, RAM seulement.
-TARGET="${OL_TARGET:-v2}"
-case "$TARGET" in v2|v3) ;; *) echo "OL_TARGET invalide : $TARGET (v2 ou v3)" >&2; exit 2 ;; esac
+# 2. Identification sans halt : V3, STM32F730x8 + RDP 1, RAM seulement.
 if [ "${OL_SKIP_IDENTIFY:-0}" != "1" ]; then
-  python3 -I "$ROOT/tools/bench/lunii_probe.py" identify --target "$TARGET" || {
+  python3 -I "$ROOT/tools/bench/lunii_probe.py" identify || {
     echo "ARRÊT : appareil non reconnu ou protégé ; rien n'a été chargé." >&2; exit 3; }
 fi
 
