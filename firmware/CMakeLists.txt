@@ -73,7 +73,7 @@ function(ol_ram_image target)
 endfunction()
 
 # --- Minimal validation program (BSP only, no profile, no app code) -----------
-# Proves that our code runs: UART4 ticks and a blinking backlight (PE9).
+# Proves that our code runs: UART4 ticks only (backlight deliberately untouched).
 add_executable(lunii-v3-hello-ram ${OL_BOARD_DIR}/hello_main.c)
 ol_ram_image(lunii-v3-hello-ram)
 
