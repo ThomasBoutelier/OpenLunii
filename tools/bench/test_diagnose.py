@@ -19,10 +19,8 @@ class DiagnosticsTests(unittest.TestCase):
             ("Error: timed out while waiting for target halted", "Arrêt du cœur"),
             ("Error: Previous state query failed", "veille"),
             ("OLREG DBGMCU_IDCODE 0x10000449", "IDCODE"),
-            ("OLREG DBGMCU_IDCODE 0x10000452\nOLREG FLASH_OPTCR 0xc000bbfd", "RDP"),
+            ("OLREG DBGMCU_IDCODE 0x10000452\nOLREG FLASH_OPTCR 0xc000aafd", "RDP"),
             ("OLWARN QSPI non mappée : lecture sautée", "QSPI"),
-            ("INCOMPLETE", "Sauvegarde"),
-            ("Sauvegarde INCOMPLÈTE", "Sauvegarde"),
         ]:
             with self.subTest(log=log):
                 self.assertIn(fragment, " ".join(diagnose.diagnostics(log)))
@@ -39,8 +37,8 @@ class DiagnosticsTests(unittest.TestCase):
         ]:
             with self.subTest(console=console):
                 self.assertIn(fragment, " ".join(diagnose.diagnostics(console=console, ran=True)))
-        self.assertEqual(diagnose.diagnostics(console="=== OpenLunii bring-up V2 ===", ran=True), [])
-        self.assertEqual(diagnose.diagnostics(identity={"dev_id": 0x452, "rdp": 0xaa}), [])
+        self.assertEqual(diagnose.diagnostics(console="=== OpenLunii bring-up V3 ===", ran=True), [])
+        self.assertEqual(diagnose.diagnostics(identity={"dev_id": 0x452, "rdp": 0xbb}), [])
 
     def test_csv_in_observation_order(self):
         data = "[2026-12-15T12:00:00Z] [     17 ms] PD10 1 -> 0\n[ 18 ms] PA3  0 -> 1\nPA3 = 0"

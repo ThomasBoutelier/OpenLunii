@@ -20,7 +20,6 @@ RULES = (
     (r"Previous state query failed", "Cible peut-être en veille : réveiller la Lunii avant de réessayer."),
     (r"lunii bootloader|start lunii firmware", "Démarrage Lunii observé : comparer son horodatage au lancement en RAM."),
     (r"QSPI (?:non mappée|not mapped|unmapped|non lisible en mémoire)", QSPI_MESSAGE),
-    (r"\bINCOMPL[EÈ]TE\b", "Sauvegarde incomplète : examiner les deux passes et le manifeste avant toute utilisation."),
 )
 PIN = re.compile(r"\b(P[A-G](?:1[0-5]|[0-9]))\s+([01])\s*->\s*([01])\s*$")
 STAMP = re.compile(r"^\[\d{4}-\d\d-\d\dT[^\]]+\] ")
@@ -57,8 +56,8 @@ def diagnostics(log="", console=None, identity=None, ran=False):
         rdps.append(int(value, 16))
     if any(v is not None and v != 0x452 for v in dev_ids):
         messages.append("IDCODE inattendu : arrêter et vérifier le modèle de carte.")
-    if any(v is not None and v != 0xAA for v in rdps):
-        messages.append("RDP protégé : arrêter. Ne jamais modifier la protection en lecture.")
+    if any(v in (0xAA, 0xCC) for v in rdps):
+        messages.append("RDP incompatible avec une V3 en RAM : arrêter. Ne jamais modifier la protection en lecture.")
     if (any("QSPI non lisible" in n for n in probe.notes + identity.get("notes", []))
             or (identity.get("qspi_mapped") is False
                 and all(reg in identity.get("regs", {}) for reg in ("QUADSPI_CR", "QUADSPI_DCR", "QUADSPI_CCR")))):

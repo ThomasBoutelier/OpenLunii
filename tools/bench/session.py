@@ -50,8 +50,8 @@ def logged(command, path, **kwargs):
         return subprocess.run(command, stdout=out, stderr=subprocess.STDOUT, **kwargs).returncode
 
 
-def identify(directory, prefix, target="v2"):
-    result = subprocess.run([sys.executable, "-I", str(PROBE), "identify", "--json", "--target", target,
+def identify(directory, prefix):
+    result = subprocess.run([sys.executable, "-I", str(PROBE), "identify", "--json",
                              "--log", str(directory / f"{prefix}-probe.log")], capture_output=True)
     if result.stderr:
         (directory / f"{prefix}-errors.log").write_bytes(result.stderr)
@@ -62,8 +62,7 @@ def identify(directory, prefix, target="v2"):
         print(identity["verdict"])
         for reason in identity["reasons"]:
             print(reason)
-        key = "ok_for_v3_ram" if target == "v3" else "ok_for_v2_backup"
-        if result.returncode == 0 and identity.get(key) is True:
+        if result.returncode == 0 and identity.get("ok_for_ram") is True:
             return 0
     return result.returncode or 3
 
@@ -73,17 +72,17 @@ def bringup(args, directory, prefix):
                  "0x20000000-0x20040000"], directory / f"{prefix}-elf.log")
     if rc:
         return rc
-    rc = identify(directory, prefix, args.target)
+    rc = identify(directory, prefix)
     if rc:
         return rc
     if not args.yes:
         # A read-protected V3 needs a distinct confirmation (ADR 0013).
-        expected = f"v3:{args.name}" if args.target == "v3" else args.name
-        prompt = ("Read-protected V3, RAM only. Type 'v3:<device name>' to load RAM: "
-                  if args.target == "v3" else "Type the device name to load RAM: ")
+        expected = f"v3:{args.name}"
+        prompt = "Read-protected V3, RAM only. Type 'v3:<device name>' to load RAM: "
         if not sys.stdin.isatty() or input(prompt) != expected:
             raise ValueError("RAM load cancelled")
-    env = dict(os.environ, OL_SKIP_IDENTIFY="0", OL_TARGET=args.target, TMPDIR=str(directory))
+    env = dict(os.environ, OL_SKIP_IDENTIFY="0", TMPDIR=str(directory))
+    env.pop("OL_TARGET", None)
     port = uart_log.select_port(args.port)
     with uart_log.connection(port, args.baud) as fd:
         rc = logged(["bash", LOADER, args.elf], directory / f"{prefix}-loader.log", env=env)
@@ -109,7 +108,7 @@ def report(directory):
         findings.extend(diagnose.diagnostics(identity=identity))
     lines += ["", "## Logs", ""]
     for path in sorted(directory.iterdir()):
-        if path.suffix != ".log" and not path.name.startswith("openocd-lunii-") and path.name != "INCOMPLETE":
+        if path.suffix != ".log" and not path.name.startswith("openocd-lunii-"):
             continue
         lines.append(f"- [{path.name}]({path.name})")
         data = path.read_text(errors="replace")
@@ -135,14 +134,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--name", required=True)
     parser.add_argument("--session", help="reuse a specific timestamp for this device")
-    parser.add_argument("--target", choices=("v2", "v3"), default="v2",
-                        help="v3: read-protected V3, RAM execution only (ADR 0013)")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("identify")
     uart_log.options(sub.add_parser("console"))
     run = sub.add_parser("bringup")
     uart_log.options(run, console=False)
-    run.add_argument("--elf", type=Path, default=ROOT / "build/firmware/lunii-v2-bringup-ram.elf")
+    run.add_argument("--elf", type=Path, default=ROOT / "build/firmware/lunii-v3-bringup-ram.elf")
     run.add_argument("--yes", action="store_true", help="confirm the RAM load non-interactively")
     sub.add_parser("note").add_argument("text")
     sub.add_parser("report")
@@ -152,7 +149,7 @@ def main(argv=None):
         print(directory, flush=True)
         prefix = stamp()
         if args.cmd == "identify":
-            return identify(directory, prefix, args.target)
+            return identify(directory, prefix)
         if args.cmd == "bringup":
             return bringup(args, directory, prefix)
         if args.cmd == "console":

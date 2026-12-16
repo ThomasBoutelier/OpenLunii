@@ -7,7 +7,7 @@ HOST_DIR   := $(BUILD)/host
 FW_DIR     := $(BUILD)/firmware
 GENERATOR  ?= Ninja
 
-.PHONY: help toolchain third-party test host firmware sim run-ram backup clean distclean
+.PHONY: help toolchain third-party test host firmware sim run-ram clean distclean
 
 help:
 	@echo "make toolchain    installe arm-none-eabi-gcc dans .toolchain/ (sans sudo)"
@@ -16,8 +16,7 @@ help:
 	@echo "make sim SD=dir   lance le simulateur terminal sur une racine de carte SD"
 	@echo "make sim-gui SD=dir   lance le simulateur graphique SDL2"
 	@echo "make demo-sd      génère une carte de démonstration sonore avec FFmpeg"
-	@echo "make run-ram      charge le bring-up V2 EN RAM par SWD (aucune écriture flash)"
-	@echo "make backup NAME=nom  sauvegarde en lecture seule d'une Lunii V2 (SWD)"
+	@echo "make run-ram      charge le bring-up V3 EN RAM par SWD (aucune écriture flash)"
 	@echo "make clean        supprime $(BUILD)/"
 
 toolchain:
@@ -44,10 +43,6 @@ sim: host
 run-ram: firmware
 	tools/firmware-flash/run-in-ram.sh $(FW_DIR)/lunii-v3-bringup-ram.elf
 
-backup:
-	@test -n "$(NAME)" || (echo "usage : make backup NAME=v2-salon" && exit 2)
-	tools/firmware-backup/lunii_v2_backup.sh $(NAME)
-
 clean:
 	rm -rf $(BUILD)
 
@@ -63,16 +58,14 @@ demo-sd:
 
 .PHONY: bench-identify bench-console bench-report bench-run
 # Load one RAM-only firmware through the bench session (identification + confirmation):
-#   make bench-run NAME=v2-a FW=bringup | diag-input | diag-lcd | diag-audio | diag-sd | diag-mp3
-#   make bench-run NAME=v3-a TARGET=v3 FW=bringup   (read-protected V3, ADR 0013)
+#   make bench-run NAME=v3-a FW=bringup | diag-input | diag-lcd | diag-audio | diag-sd | diag-mp3
+# Lunii V3 only (ADR 0014): read-protected device, RAM execution only.
 FW ?= bringup
 bench-run: firmware
-	python3 tools/bench/session.py --name "$(BENCH_NAME)" --target $(TARGET) bringup --elf $(FW_DIR)/lunii-v3-$(FW)-ram.elf
-BENCH_NAME = $(if $(NAME),$(NAME),v2-bench)
-# TARGET=v3: read-protected V3, RAM execution only (ADR 0013). Backup stays V2-only.
-TARGET ?= v2
+	python3 tools/bench/session.py --name "$(BENCH_NAME)" bringup --elf $(FW_DIR)/lunii-v3-$(FW)-ram.elf
+BENCH_NAME = $(if $(NAME),$(NAME),v3-bench)
 bench-identify bench-console bench-report:
-	python3 tools/bench/session.py --name "$(BENCH_NAME)" --target $(TARGET) $(patsubst bench-%,%,$@)
+	python3 tools/bench/session.py --name "$(BENCH_NAME)" $(patsubst bench-%,%,$@)
 
 # Audiobookshelf integration tests against a real server in Docker (opt-in).
 #   OL_DOCKER_CONTEXT=desktop-linux make test-abs
