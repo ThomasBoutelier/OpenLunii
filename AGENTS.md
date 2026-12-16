@@ -20,16 +20,20 @@ OpenLunii is independent and **not affiliated with Lunii**.
 
 ## Milestones (strict order)
 
-1. Run our own firmware **in RAM** on a real Lunii V2 (no flash write).
-2. Play an MP3 from the V2 SD card.
-3. Installable and restorable firmware **without disassembly**, if
-   technically possible (ADR 0008, 0012).
+1. Run our own firmware **in RAM** on a real Lunii V3 (no flash write).
+2. Play an MP3 from the V3 SD card.
+3. A fully software installation procedure, accessible to the general
+   public, **if one exists**: research workstream (USB, SD, Wi-Fi/OTA,
+   official recovery), independent from application work
+   (docs/installation/README.md, ADR 0014).
 
-Targets: V2 (STM32F730, SWD open, CRC-checked firmware) and V3 (same MCU +
-ESP32-MINI-1, RDP 1, ECDSA-signed). Milestones 1–2 may be reached on a V3 in
-RAM only, through the explicit `--target v3` mode (ADR 0013); milestone 3 is
-defined on the V2. V1 (chip-on-board MCU, likely Sonix) last.
-Devices: `v3-a` = the maintainer's V3 (end-of-life, RAM only); no V2 yet.
+Target: **V3 only** (STM32F730 + ESP32-MINI-1, RDP 1, ECDSA-signed main
+firmware), RAM execution only (ADR 0013, 0014). Board revisions are
+described by hardware profiles (`firmware/boards/lunii-v3/ol_v3_profile.c`),
+selected explicitly; see docs/hardware/lunii-v3/compatibility.md.
+V2 = legacy (tag `v2-final`, docs/hardware/legacy/); V1 left the goals.
+Devices: `v3-a` = the maintainer's V3 (end-of-life, RAM only; destructive
+research admitted under ADR 0014 point 8 only).
 
 The maintainer is a systems/DevOps engineer, new to embedded: every
 physical manipulation must be described step by step
@@ -43,9 +47,11 @@ physical manipulation must be described step by step
    OpenOCD config keeps `gdb_flash_program disable`; tests enforce a
    command blacklist (tools/bench/test_bench_safety.py) — never weaken them.
 2. RDP 1 → 0 **erases the internal flash** (bootloader + unique device
-   data). Forbidden without verified backup and written consent. On a V3
-   it is forbidden outright (ADR 0013): RAM execution only, never RDP 2,
-   never option bytes; the default tool target stays V2.
+   data: AES key, serial, Wi-Fi credentials). On a V3: RAM execution only,
+   never RDP 2, never option bytes, never an ESP32 eFuse (ADR 0013). Sole
+   exception (ADR 0014 point 8): on `v3-a`, a destructive research step may
+   be done **by a human**, following a written and reviewed procedure, with
+   the maintainer's explicit go at that time. No tool ever does it.
 3. Any potentially irreversible operation requires **explicit human
    validation**, case by case.
 4. Prefer non-destructive operations: reads, execution in RAM.
@@ -89,7 +95,7 @@ physical manipulation must be described step by step
     (Persistence), `net/` (Networking, ADR 0009), `library/`.
 - Ports (`firmware/hal/`, `ol_*_port_t`); desktop implementations in
   `simulator/ports/`; STM32 drivers in `firmware/bsp`, `firmware/drivers`,
-  `firmware/boards/<board>/`.
+  `firmware/boards/lunii-v3/` (pinout + hardware profiles).
 - Super-loop + IRQ/DMA, no RTOS (ADR 0003). Persistence A/B + sequence +
   CRC (ADR 0005). MP3 via minimp3 (ADR 0004). Media model ADR 0011.
 - The simulator must use the same app API as the firmware: no
@@ -122,23 +128,29 @@ make test                 # all CTest suites (C under ASan/UBSan, Python tools)
 make firmware             # build/firmware/*.elf (+ size and region checks)
 make sim [SD=path]        # terminal simulator
 make sim-gui [SD=path]    # SDL2 simulator (real MP3 playback)
-make run-ram              # SWD: identify, then load the V2 bring-up IN RAM (no flash write)
-make backup NAME=v2-a     # SWD: read-only backup with integrity checks
-tools/firmware-flash/lunii_fw_v2.py verify <image>   # bootloader CRC model
+make run-ram              # SWD: identify (V3, RDP 1), then load the bring-up IN RAM (no flash write)
+make bench-run NAME=v3-a FW=diag-lcd   # bench session: identify, confirm `v3:v3-a`, load in RAM
+make test-abs             # Audiobookshelf integration tests (Docker)
+cmake -S firmware -B build/firmware -DOL_V3_PROFILE=<profile> ...   # explicit hardware profile
 scripts/fetch-third-party.sh   # update pinned dependencies
 ```
 
-## Key hardware facts (V2, see docs/hardware/lunii-v2/hardware.md)
+## Key hardware facts (V3, see docs/hardware/lunii-v3/hardware.md, gpio-matrix.md)
 
-- STM32F730Z8T6: 64 KiB internal flash (Lunii bootloader — never touch),
-  256 KiB RAM, QSPI 512 KiB at 0x90000000 (main 256 KiB + backup 256 KiB).
+All DOC-D (decompiled official firmware 3.1.2) unless stated; nothing EXP yet.
+- STM32F730Z8T6, RDP 1: 64 KiB internal flash (Lunii bootloader + device
+  data at 0x0800BE00, never touch, unreadable by SWD), 256 KiB SRAM (our
+  whole image lives there), QSPI 2 MiB (AT25SF161, DOC).
 - HSE 25 MHz, official SYSCLK 96 MHz (bring-up stays on HSI 16 MHz).
-- Screen 320×240 ILI9341-class on SPI4; audio DAC ch1 (PA4) + DMA1 S5 +
-  TIM6, amp PC4 (enable) / PC5 (mute); SD on SDMMC2 4-bit; console UART4
-  PA0/PA1 115200; 10-position absolute wheel PD10..PD13.
-- Bootloader: CRC-32 (zlib) over [0, ptr), ptr = word at 0x400 & 0xFFFFFF;
-  installs /fa.bin (size = ptr + 4, ≤ 256 KiB) — docs/reverse-engineering/v2-bootloader.md.
+- Shared with the former V2: screen 320×240 on SPI4 (PE9/11/13/15); DAC
+  ch1 (PA4) + DMA1 S5 + TIM6; SD on SDMMC2; console UART4 PA0/PA1 115200;
+  wheel PD10..PD13; buttons PA2/PC1/PC13.
+- Revision-dependent (profiles): PD3 amplifier (0 PAM8019 on PC4/PC5/PB0,
+  1 MAX9792 on PB0/PB1), PD4 charger (0 MCP73833, 1 BQ25170); revision PD0/PD1.
+- V3-specific: USB presence PB13 (active high); jack analog PA6/PA7; NFC
+  ST25DV on I2C1 (PB7/PB8); ESP32-MINI-1 on SDMMC1 (PC8..PC12, PD2), ESP-AT.
+- Boot: SHA-256 + ECDSA check of the main firmware; AES-encrypted updates.
 
 ## Decisions
 
-docs/decisions/README.md (ADR 0001–0013).
+docs/decisions/README.md (ADR 0001–0014).

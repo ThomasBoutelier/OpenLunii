@@ -13,15 +13,40 @@ présenter une hypothèse comme un fait.**
 | **HYP** | Hypothèse (déduction d'une autre génération, d'un nom de symbole, d'une photo floue…). |
 | **INC** | Inconnue. |
 
-À ce jour (2026-12-15), **aucune information n'est EXP** : aucune
-manipulation physique n'a encore été faite.
+Au 2026-12-16, des observations physiques et USB de `v3-a` sont **EXP**,
+avec leur méthode dans [matériel V3](lunii-v3/hardware.md). **Aucun
+firmware OpenLunii n’a encore tourné sur appareil** : ni compilation ni
+simulation ne permettent d’annoncer un support matériel fonctionnel.
+
+La **V3 est la priorité et la seule cible activement développée**
+([ADR 0014](../decisions/0014-v3-only-active-target.md)). La V2 est
+historique : travaux conservés au tag `v2-final` et dans les
+[cibles héritées](legacy/README.md). La V1 ne fait plus partie des objectifs.
+Les outils V3 exigent RDP 1 et ne permettent que l’exécution en RAM,
+avec identification en lecture seule.
+
+Le profil matériel est choisi explicitement à la compilation
+(`OL_V3_PROFILE`, défaut `none` ;
+[configuration](../development/toolchain.md)). PD3/PD4 vérifient ce choix,
+sans détection automatique tant que les straps ne sont pas validés
+expérimentalement. La ligne `profile:` du bring-up décrit leur état ;
+`diag-audio` et `diag-mp3` refusent le pilotage de l’ampli en cas de
+profil incompatible, straps instables ou séquence non disponible.
+Voir la [matrice de compatibilité V3](lunii-v3/compatibility.md).
+
+L’installation non invasive, entièrement logicielle, est un objectif
+majeur, mais aucune méthode n’est connue aujourd’hui : le firmware
+principal V3 est signé ECDSA et la flash interne est protégée par RDP 1
+(DOC, R2 ; voir [matériel V3](lunii-v3/hardware.md)). Voir la
+[recherche sur l’installation](../installation/README.md).
 
 ## Sommaire
 
 - [Comparaison des générations](#comparaison-des-générations)
-- [Lunii V2](legacy/lunii-v2/hardware.md) (legacy, ADR 0014)
-- [Lunii V3](lunii-v3/hardware.md)
-- [Lunii V1](legacy/lunii-v1/README.md) (legacy, ADR 0014)
+- [Lunii V3](lunii-v3/hardware.md) — seule cible active
+- [Compatibilité V3](lunii-v3/compatibility.md)
+- [Lunii V2](legacy/lunii-v2/hardware.md) — historique, tag `v2-final`
+- [Lunii V1](legacy/lunii-v1/README.md) — hors objectifs
 - [Matrice GPIO et périphériques](gpio-matrix.md)
 - [Cartographie mémoire et démarrage](memory-map.md)
 
