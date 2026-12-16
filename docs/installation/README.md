@@ -21,7 +21,7 @@ application firmware before a method is validated.
 | Installer | puts the image on a device and makes it start | not created (`tools/installer/` when real) |
 | Backup | saves what is needed to go back; under RDP 1 the internal flash is unreadable | not created (V2 tool removed, see legacy) |
 | Recovery | brings a device back to the official firmware | not created (`tools/recovery/` when real) |
-| Diagnostics | bench tools and RAM diagnostics for developers | `tools/bench/`, `tools/firmware-flash/run-in-ram.sh` |
+| Diagnostics | bench tools, RAM diagnostics, read-only USB/storage observation | `tools/bench/`, `tools/firmware-flash/run-in-ram.sh`, `tools/diagnostics/lunii_observe.py` |
 
 Three different things must never be confused:
 
@@ -46,15 +46,22 @@ Three different things must never be confused:
 | The bootloader still tests PA10 for USB presence; the main firmware uses PB13 | DOC-D | firmware 3.1.2 |
 | A bootloader without signature check exists (R2 author), unpublished; installing it erases the device data | DOC | R2 |
 
+## Feasibility study
+
+Interface map, feasibility matrix, experiments, limitations and questions for
+the manufacturer: [feasibility-study.md](feasibility-study.md). Conclusion
+(2026-12-16): no documented non-invasive method runs third-party firmware
+while keeping the security mechanisms; only manufacturer cooperation would.
+
 ## Research tracks (none validated)
 
 | Track | Question to answer | Status |
 |---|---|---|
-| USB (official updater, mass storage) | Which commands or files does the official application send? Can anything reach execution without a signature? | not started |
-| SD card (`fa.bin`, backup image) | Does the bootloader accept anything unsigned from the SD or the backup slot? Does the missing anti-rollback open a path with an older signed firmware? | not started |
-| Wi-Fi / OTA (ESP32) | How are OTA updates fetched and verified? Is the ESP32 firmware (ESP-AT) itself a path? | not started |
-| Official recovery | What does the manufacturer's recovery do, and what does it restore? | not started |
-| Signed-firmware behaviour | Can an official signed firmware be made to load our code (file formats, parsers)? | not started; legal review needed first |
+| USB (official updater, mass storage) | Which commands or files does the official application send? Can anything reach execution without a signature? | documented: mass storage only, signed updates (study §1–3); E1–E5 to run |
+| SD card (`fa.bin`, backup image) | Does the bootloader accept anything unsigned from the SD or the backup slot? Does the missing anti-rollback open a path with an older signed firmware? | documented: no; downgrade stays signed (study §2–3) |
+| Wi-Fi / OTA (ESP32) | How are OTA updates fetched and verified? Is the ESP32 firmware (ESP-AT) itself a path? | documented in part: same bootloader check; device-side download INC |
+| Official recovery | What does the manufacturer's recovery do, and what does it restore? | documented: backup firmware restores official firmware only |
+| Signed-firmware behaviour | Can an official signed firmware be made to load our code (file formats, parsers)? | **out of scope**: would be vulnerability research (study scope) |
 | Bootloader replacement on `v3-a` | Learning only (requires disassembly, destroys device data): ADR 0014 point 8 conditions | not started |
 
 Rules for every track (AGENTS.md, ADR 0013/0014): read-only first; no tool

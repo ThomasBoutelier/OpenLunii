@@ -27,6 +27,12 @@ OpenLunii is independent and **not affiliated with Lunii**.
    official recovery), independent from application work
    (docs/installation/README.md, ADR 0014).
 
+**Current priority (2026-12-16): the installation feasibility study**
+(docs/installation/feasibility-study.md). Paused meanwhile: full drivers,
+new apps, memory optimisation, SDK, Audiobookshelf features. The study is
+interoperability work: no exploit, no bypass of cryptographic checks, no
+change to protections, no TLS interception, no factory/test-mode command.
+
 Target: **V3 only** (STM32F730 + ESP32-MINI-1, RDP 1, ECDSA-signed main
 firmware), RAM execution only (ADR 0013, 0014). Board revisions are
 described by hardware profiles (`firmware/boards/lunii-v3/ol_v3_profile.c`),
