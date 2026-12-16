@@ -157,6 +157,42 @@ Tool: `tools/diagnostics/lunii_observe.py` (read-only; see its docstring).
 
 ## X8 — Device read errors and USB resets (2026-12-16)
 
+### Repeat after restarting macOS (2026-12-16)
+
+- **Question** — Does normal USB enumeration after a host restart imply
+  reliable filesystem reads? No on this run. No controlled cable change.
+- **Method** — In the host environment, `lunii_observe.py` found one
+  0483:A341 device among 11 visible USB devices. The sandbox alone could
+  not query IORegistry. The matching partition was initially unmounted.
+  Requested a read-only mount, verified the OS read-only flag and device
+  identity, then ran the inventory. No synchronization or update requested.
+- **EXP** — One configuration, interface 0 alternate 0, class/subclass/
+  protocol 08/06/50. Bulk endpoints 0x81 and 0x01, 512 bytes each. The
+  following IOBlockStorageDriver counters bracket mount, observation
+  and normal unmount. They include any concurrent host traffic.
+
+  | Counter | Before | After | Change |
+  |---|---:|---:|---:|
+  | Read operations | 2,077 | 2,740 | +663 |
+  | Bytes read | 9,865,307 | 13,837,494 | +3,972,187 |
+  | Read errors | 7 | 14 | +7 |
+  | Write operations | 137 | 137 | 0 |
+  | Bytes written | 760,320 | 760,320 | 0 |
+  | Write errors | 0 | 0 | 0 |
+
+- **Stop** — Interrupted the directory walk when repeated read errors
+  accompanied long stalls. Normal unmount succeeded. No complete snapshot,
+  version reading or file comparison from this run. The initial writes
+  predate the measurement interval and their cause is unknown.
+- **Limits** — The counter delta identifies a failure on the storage path.
+  It cannot identify a faulty component, a USB reset or a specific file.
+  A host reboot did not suffice to obtain a complete inventory. Do not
+  repeat full scans on this connection. Compare another known-good data
+  cable on the same port with read-only mounting and stop at the first
+  additional read error. Do not initiate synchronization or factory reset.
+
+### Original observation
+
 - **Observation**: after X6, mounting failed repeatedly ("Unable to read
   directory (Input/output error)"); each failure came with read errors at
   the block layer and a USB reset by macOS (device re-enumerated, same

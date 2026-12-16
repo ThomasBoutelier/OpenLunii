@@ -18,7 +18,7 @@ procédure relue et un accord ponctuel. Préserver la version 3.1.5.
 | [Étude des interfaces](docs/installation/feasibility-study.md) | ✅ Périmètre public examiné | Notice, FAQ Lunii, documentation ST | Distinguer transfert, programmation et autorisation |
 | [Observations X1–X8](docs/installation/experiments-v3.md) | ✅ Une V3, MSC seul en mode normal | Inventaires locaux | Version affichée et métadonnées concordantes, limites des captures consignées |
 | [Chaîne de confiance](docs/installation/independent-boot-audit-v3.md) | 🧪 Trois contenus signés | Archives 3.1.2/3.1.3 | Vérifications croisées et contrôles négatifs reproductibles |
-| Diagnostic de stockage et USB | 🧪 Outil testé, nouvelle connexion non détectée | USB visible, montage en lecture seule | Nouvelle capture complète, compteur d’écriture stable, aucun identifiant publié |
+| Diagnostic de stockage et USB | 🚧 USB retrouvé après redémarrage, inventaire interrompu (+7 erreurs de lecture, aucune écriture supplémentaire) | Autre câble de données, même port, montage en lecture seule | Nouvelle capture complète, compteur d’écriture stable, aucun identifiant publié |
 | Réinstallation, maintenance et fin de vie | ⛔ La FAQ confirme la réinstallation officielle, aucune délégation établie | Documentation constructeur ou réponse à l’étude §7 | Accès externe, autorisation du code et reprise après coupure démontrés ensemble |
 | Révision 3.1.5 et coprocesseur | ⏳ Politique interne inconnue | Preuves attribuables à la bonne version | Identifier chargeur, logiciel ESP et politique de mise à jour sans synchroniser v3-a |
 
