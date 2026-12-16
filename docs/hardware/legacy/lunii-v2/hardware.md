@@ -1,15 +1,17 @@
 # Lunii V2 — matériel
 
+> **Legacy target** ([ADR 0014](../../../decisions/0014-v3-only-active-target.md)): kept for reference, not maintained. Last code: tag `v2-final`.
+
 Révision connue : PCB sérigraphié **« 4MV02 »** (photo de Lunii_v3.RE).
 La révision de **vos** cartes reste à relever
-([first-hardware-steps](../../development/first-hardware-steps.md)).
+([first-hardware-steps](../../../development/first-hardware-steps.md)).
 
 Statuts : DOC, **DOC-D** (lu dans la décompilation du firmware officiel,
 adresse citée ; comportement logiciel certain, raccordement électrique à
-confirmer), EXP, HYP, INC — voir [../README.md](../README.md).
+confirmer), EXP, HYP, INC — voir [../../README.md](../../README.md).
 Sources DOC-D : archive Ghidra de Lunii.RE (commit 95ac487), programmes
 A = firmware principal v2.22, S = secours v2.16, B = bootloader ; exploitation
-décrite dans [ghidra-headless.md](../../reverse-engineering/ghidra-headless.md).
+décrite dans [ghidra-headless.md](../../../reverse-engineering/ghidra-headless.md).
 Aucun code n'est recopié : seuls registres, broches et valeurs.
 
 ## Composants
@@ -148,7 +150,7 @@ vitesse interne (stockage de masse). DOC-D (A:90015ed8).
 
 1. Emplacement des points SWD et UART sur une carte V2 (J10, J3 : HYP). Aucune V2
    n'a encore été ouverte : l'appareil d'abord pris pour une V2 était une V3
-   ([../lunii-v3/hardware.md](../lunii-v3/hardware.md)).
+   ([../../lunii-v3/hardware.md](../../lunii-v3/hardware.md)).
 2. Marquage du quartz (confirmer 25 MHz).
 3. Référence exacte de la dalle et orientation (MADCTL).
 4. Usage de PA3 (volume) en V2 ; nature de la molette latérale.

@@ -57,7 +57,7 @@ sur la sonde uniquement).
 | Attendu | continuité vers PA13 (SWDIO), PA14 (SWCLK), PA0 (UART4_TX), PA1 (UART4_RX), GND ; puis, batterie rebranchée et Lunii allumée : ~3,3 V sur 3V3 et sur UART4_TX au repos |
 | Arrêt | **une pastille dépasse 3,6 V** : ne rien y brancher |
 | Diagnostics | TX à 0 V au repos : mauvaise pastille ou Lunii en veille |
-| À conserver | tableau pastille → signal → tension (statut EXP) dans `docs/hardware/lunii-v2/hardware.md` |
+| À conserver | tableau pastille → signal → tension (statut EXP) dans `docs/hardware/lunii-v3/hardware.md` |
 
 ## Étape 3 — Câbler le STLINK-V3MINIE
 
@@ -119,7 +119,7 @@ le firmware d'origine doit redémarrer normalement.
 Chacun se lance avec `make bench-run NAME=v2-a FW=<diag>` puis
 `make bench-console NAME=v2-a`. Entre deux diagnostics, éteindre et rallumer
 la Lunii. Les messages attendus sont détaillés dans
-[drivers.md](../hardware/lunii-v2/drivers.md) §6.
+[drivers.md](../hardware/lunii-v3/drivers.md) §6.
 
 | Étape | FW | Attendu (PASS) | Arrêt / diagnostic | À conserver |
 |---|---|---|---|---|
