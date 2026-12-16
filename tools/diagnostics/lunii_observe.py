@@ -44,7 +44,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # Known Lunii USB identities. 0483:A341 observed on v3-a (EXP, 2026-12-15).
 LUNII_USB_IDS = {(0x0483, 0xA341): "Lunii (STM32 mass storage, observed on a V3)"}
-MD_HEADER_BYTES = 8  # md version + firmware version; hardware is read separately
+# md version (0x00) + firmware version string (0x02..0x19); ends right before the serial
+# number at 0x1A. The hardware version is read separately at 0x38.
+MD_HEADER_BYTES = 0x1A
 REDACTED = "<redacted>"
 MAX_ENTRIES = 200_000  # inventory limits: beyond, the inventory is marked incomplete
 MAX_DEPTH = 16
@@ -422,11 +424,13 @@ def annotate(devices: list[dict]) -> list[dict]:
 def md_header(path: Path, onerror=None) -> dict:
     """Model and firmware version from the first bytes of `.md` (Lunii.QT layout).
 
-    V3: byte 0 = md version (6 or 7), bytes 2/4/6 = ASCII digits of the firmware
-    version. V1/V2: little-endian md version 1..5 (firmware version lies after
-    the header and is not decoded here). An unbuffered 8-byte read at zero
-    and an 8-byte positional read at 0x38 never request the serial number
-    (0x1A) or key material (0x40). Symlinks and non-regular files are refused."""
+    V3: byte 0 = md version (6 or 7), bytes 0x02..0x19 = firmware version as a
+    NUL-terminated ASCII string ("3.1.5", EXP on a real V3, 2026-12-16; Lunii_v3.RE
+    layout). Lunii.QT's reading (one ASCII digit at 2, 4 and 6) is kept as a fallback.
+    V1/V2: little-endian md version 1..5 (not decoded further). An unbuffered read
+    of [0x00, 0x1A) and an 8-byte positional read at 0x38 never request the serial
+    number (0x1A..0x31) or key material (0x40+). Symlinks and non-regular files are
+    refused."""
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
     try:
         fd = os.open(path, flags)
@@ -453,10 +457,14 @@ def md_header(path: Path, onerror=None) -> dict:
         return info
     md16 = int.from_bytes(head[:2], "little")
     if head[0] in (6, 7) and len(head) >= 7:
-        digits = [head[i] - 0x30 for i in (2, 4, 6)]
         info["model"] = "V3 (md version %d)" % head[0]
-        if all(0 <= d <= 9 for d in digits):
-            info["firmware"] = "%d.%d.%d" % tuple(digits)
+        text = head[2:].split(b"\0", 1)[0]
+        if re.fullmatch(rb"\d{1,3}(\.\d{1,3}){1,3}", text):
+            info["firmware"] = text.decode("ascii")
+        else:
+            digits = [head[i] - 0x30 for i in (2, 4, 6)]
+            if all(0 <= d <= 9 for d in digits):
+                info["firmware"] = "%d.%d.%d" % tuple(digits)
     elif 1 <= md16 <= 5:
         info["model"] = "V1/V2 (md version %d)" % md16
     else:
@@ -482,18 +490,25 @@ def inventory(mount: Path, allow_writable: bool = False, not_a_lunii: bool = Fal
         raise SystemExit("volume is not mounted read-only: remount it read-only "
                          "(macOS: diskutil mount readOnly <disk>) or pass --allow-writable")
     identity = storage_identity(mount, not_a_lunii)
-    files, complete, errors = {}, True, []
+    files, complete, errors, skipped = {}, True, [], []
     roots = {"lunii": [], "third-party tool": [], "host artefact": [], "unknown": []}
 
     def record_error(error):
         nonlocal complete
-        complete = False
         path = Path(error.filename) if error.filename else mount
         try:
             relative = path.relative_to(mount).as_posix()
         except ValueError:
             relative = "(outside root)"
-        errors.append({"path": sanitize(relative), "error": sanitize(error.strerror or str(error))})
+        entry = {"path": sanitize(relative), "error": sanitize(error.strerror or str(error))}
+        # A host artefact the host itself refuses to list (macOS protects
+        # .Spotlight-V100) is not device data: note it, keep the inventory complete.
+        if (isinstance(error, PermissionError)
+                and root_classification(relative.split("/", 1)[0]) == "host artefact"):
+            skipped.append(entry)
+            return
+        complete = False
+        errors.append(entry)
     base_depth = len(mount.parts)
     for dirpath, dirnames, filenames in os.walk(mount, followlinks=False, onerror=record_error):
         if Path(dirpath) == mount:
@@ -555,6 +570,7 @@ def inventory(mount: Path, allow_writable: bool = False, not_a_lunii: bool = Fal
             print("WARNING: DEVICE WRITE COUNTERS INCREASED DURING INVENTORY", file=sys.stderr)
     return safe_value({
         "errors": errors,
+        "skipped_host_artefacts": skipped,
         "root_entries": {k: {"count": len(v), "names": v} for k, v in roots.items()},
         "version": version,
         "device_write_counter": counter,

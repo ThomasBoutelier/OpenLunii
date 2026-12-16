@@ -71,7 +71,7 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(info["model"], "V3 (md version 7)")
         self.assertEqual(info["firmware"], "3.1.2")
         self.assertEqual(info["md_bytes_read"], obs.MD_HEADER_BYTES)
-        self.assertLess(obs.MD_HEADER_BYTES, 0x1A)  # never reaches the serial number
+        self.assertLessEqual(obs.MD_HEADER_BYTES, 0x1A)  # [0, MD_HEADER_BYTES) never reaches the serial number at 0x1A
 
     def test_v1_v2_header(self):
         (self.root / ".md").write_bytes(b"\x03\x00" + b"\x00" * 30)
@@ -138,7 +138,7 @@ class StorageTests(unittest.TestCase):
                 unittest.mock.patch.object(obs.os, "pread", pread_spy):
             obs.md_header(self.root / ".md")
         self.assertEqual(sizes, [obs.MD_HEADER_BYTES])
-        self.assertEqual(requests, [(0, 8), (0x38, 8)])
+        self.assertEqual(requests, [(0, 0x1A), (0x38, 8)])
         for offset, length in requests:
             self.assertFalse(offset < 0x38 and offset + length > 0x1A)
             self.assertLessEqual(offset + length, 0x40)
@@ -287,6 +287,52 @@ class IoregRegressionTests(unittest.TestCase):
 
 class RealDeviceRegressionTests(unittest.TestCase):
     """Cases met on a real V3 on 2026-12-16."""
+
+    def _md(self, version: bytes) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        body = bytearray(v3_md())
+        body[0:0x1A] = (b"\x06\x00" + version).ljust(0x1A, b"\x00")
+        p = Path(tmp.name) / ".md"
+        p.write_bytes(bytes(body))
+        return p
+
+    def test_version_is_a_string_as_on_the_real_device(self):
+        # Raw bytes seen on v3-a: 06 00 33 2e 31 2e 35 00
+        self.assertEqual(obs.md_header(self._md(b"3.1.5"))["firmware"], "3.1.5")
+        self.assertEqual(obs.md_header(self._md(b"3.1.15"))["firmware"], "3.1.15")
+        self.assertEqual(obs.md_header(self._md(b"3.10.15"))["firmware"], "3.10.15")
+
+    def test_host_protected_spotlight_does_not_make_inventory_incomplete(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "LUNII"
+            root.mkdir()
+            make_storage(root, v3_md())
+            spot = root / ".Spotlight-V100"
+            (spot / "inner").mkdir(parents=True)
+            os.chmod(spot, 0)
+            try:
+                with unittest.mock.patch.object(obs.platform, "system", return_value="Linux"):
+                    inv = obs.inventory(root, allow_writable=True, not_a_lunii=True)
+            finally:
+                os.chmod(spot, stat.S_IRWXU)
+            self.assertTrue(inv["complete"])
+            self.assertEqual(inv["errors"], [])
+            self.assertEqual(inv["skipped_host_artefacts"][0]["path"], ".Spotlight-V100")
+
+    def test_permission_error_on_device_data_still_marks_incomplete(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "LUNII"
+            root.mkdir()
+            make_storage(root, v3_md())
+            pack = root / ".content" / "0A1B2C3D"
+            os.chmod(pack, 0)
+            try:
+                with unittest.mock.patch.object(obs.platform, "system", return_value="Linux"):
+                    inv = obs.inventory(root, allow_writable=True, not_a_lunii=True)
+            finally:
+                os.chmod(pack, stat.S_IRWXU)
+            self.assertFalse(inv["complete"])
 
     def test_lunii_qt_files_are_classified_as_third_party(self):
         self.assertEqual(obs.root_classification(".pi.hidden"), "third-party tool")
