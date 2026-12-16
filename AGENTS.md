@@ -29,17 +29,17 @@ OpenLunii is independent and **not affiliated with Lunii**.
 
 **Current priority (2026-12-16): the installation feasibility study**
 (docs/installation/feasibility-study.md). Paused meanwhile: full drivers,
-new apps, memory optimisation, SDK, Audiobookshelf features. The study is
-interoperability work: no exploit, no bypass of cryptographic checks, no
-change to protections, no TLS interception, no factory/test-mode command.
+new apps, memory optimisation, SDK, Audiobookshelf features. The study
+follows the permanent rules and the phase restrictions below.
 
 Target: **V3 only** (STM32F730 + ESP32-MINI-1, RDP 1, ECDSA-signed main
-firmware), RAM execution only (ADR 0013, 0014). Board revisions are
+firmware); our images run from RAM during the current phase (ADR 0013,
+0014, 0015). Board revisions are
 described by hardware profiles (`firmware/boards/lunii-v3/ol_v3_profile.c`),
 selected explicitly; see docs/hardware/lunii-v3/compatibility.md.
 V2 = legacy (tag `v2-final`, docs/hardware/legacy/); V1 left the goals.
 Devices: `v3-a` = the maintainer's V3 (end-of-life, RAM only; destructive
-research admitted under ADR 0014 point 8 only). Firmware 3.1.5; faulty
+research admitted under rule 7 below, ADR 0015). Firmware 3.1.5; faulty
 volume knob; since 2026-12-16 fully expendable for the installation study:
 writing and deleting on its storage is allowed (stories backed up).
 
@@ -47,31 +47,65 @@ The maintainer is a systems/DevOps engineer, new to embedded: every
 physical manipulation must be described step by step
 (docs/development/first-hardware-steps.md, bench-checklist.md).
 
-## Safety rules (mandatory)
+## Permanent rules (ADR 0015; changing them needs a new ADR)
 
-1. **Never trigger automatically** any flash write, erase, option-byte
-   change, RDP level change or mass erase. No `st-flash write`, no
-   `flash write_image`, no `stm32f2x unlock`, no "connect under reset + erase".
-   OpenOCD config keeps `gdb_flash_program disable`; tests enforce a
-   command blacklist (tools/bench/test_bench_safety.py) — never weaken them.
-2. RDP 1 → 0 **erases the internal flash** (bootloader + unique device
-   data: AES key, serial, Wi-Fi credentials). On a V3: RAM execution only,
-   never RDP 2, never option bytes, never an ESP32 eFuse (ADR 0013). Sole
-   exception (ADR 0014 point 8): on `v3-a`, a destructive research step may
-   be done **by a human**, following a written and reviewed procedure, with
-   the maintainer's explicit go at that time. No tool ever does it.
-3. Any potentially irreversible operation requires **explicit human
-   validation**, case by case.
-4. Prefer non-destructive operations: reads, execution in RAM.
-5. An official `fa.bin` is **not** a full backup.
-6. Never present a hypothesis as a fact. Statuses: DOC / DOC-D / EXP / HYP /
-   INC (docs/hardware/README.md).
-7. Never claim a driver "works" if it was only compiled or simulated.
-8. Do not publish the repository or send device data to external
-   services without authorisation. Publication requires the maintainer's
-   explicit go after the history audit (docs/development/publication.md).
-9. Dumps, backups, serial numbers, keys, secrets, Lunii firmware or
-   decompiled code: never in Git (`backups/`, `references/` ignored).
+1. **No exploit, no bypass of cryptographic checks** (signature,
+   encryption, authentication).
+2. **No search for, or extraction of, the manufacturer's private keys.**
+3. **Publish no secret, key or unique device identifier** (serial / SNU,
+   MCU UID, USB serial, Wi-Fi credentials, volume UUIDs, device keys).
+   Local identification of our development devices is fine, kept out of
+   Git (`bench-results/`, `backups/`, `references/` are ignored). Keys,
+   secrets, device identifiers, dumps, backups, Lunii firmware images and
+   decompiled code are **never committed**, not even to a private
+   repository.
+4. **No intervention on third-party devices or services without
+   authorisation.** Do not publish the repository or send device data to
+   external services without the maintainer's go (publication needs the
+   history audit, docs/development/publication.md).
+5. **No tool triggers a destructive operation automatically**: flash or
+   QSPI write or erase, option bytes, RDP change, mass erase, factory
+   reset, deletion of device data. No `st-flash write`, no
+   `flash write_image`, no `stm32f2x unlock`, no "connect under reset +
+   erase" in tools. OpenOCD keeps `gdb_flash_program disable`; tests enforce
+   a command blacklist (tools/bench/test_bench_safety.py) — never weaken
+   them.
+6. **Never enable an irreversible hardware protection**: RDP 2, ESP32
+   security eFuses or any one-time-programmable bit.
+7. **Any potentially irreversible operation** (documented destructive
+   operations included) needs a written procedure, reviewed beforehand,
+   stating what is lost, and the maintainer's explicit consent for that
+   device and that operation, at the time. It is performed by a human; no
+   tool executes it, even after a confirmation (a tool that would needs a
+   new ADR). RDP 1 → 0 **mass-erases the
+   internal flash** (bootloader + device AES key, serial, Wi-Fi
+   credentials); an official `fa.bin` is **not** a full backup.
+8. Prefer non-destructive operations (reads, execution in RAM) whenever
+   they answer the question.
+9. Never present a hypothesis as a fact (statuses DOC / DOC-D / EXP / HYP /
+   INC, docs/hardware/README.md); never claim a driver "works" if it was
+   only compiled or simulated.
+
+Allowed: reverse engineering for interoperability, firmware and boot
+analysis, study of USB / SD / Wi-Fi / ESP32, experiments on our own
+devices, documented programming and recovery mechanisms, reconfiguring
+protections through the microcontroller manufacturer's documented
+procedures (rules 5–7), replacing the whole firmware and bootloader,
+irreversible loss of data and official functions after consent.
+
+## Current phase restrictions (temporary; they end with their phase)
+
+Phase restrictions only add to the permanent rules (ADR 0015).
+
+- **Milestones 1–2, bench (since 2026-12-15, ADR 0013):** our V3 images run
+  from RAM only; tools load into SRAM and never program flash or QSPI.
+  Ends when a permanent install method is chosen.
+- **Installation feasibility study (since 2026-12-16):** `v3-a` is fully
+  expendable: writing and deleting on its storage are allowed, a brick is
+  acceptable; destructive documented operations on it follow rule 7.
+  Observations are taken on a read-only mount so that differences come from
+  the device, not the host. Not done in this phase: TLS interception, the
+  factory test mode and its commands. Ends with the study's conclusion.
 
 ## Quality rules (mandatory)
 
@@ -147,7 +181,8 @@ scripts/fetch-third-party.sh   # update pinned dependencies
 
 All DOC-D (decompiled official firmware 3.1.2) unless stated; nothing EXP yet.
 - STM32F730Z8T6, RDP 1: 64 KiB internal flash (Lunii bootloader + device
-  data at 0x0800BE00, never touch, unreadable by SWD), 256 KiB SRAM (our
+  data at 0x0800BE00, unreadable by SWD; never touched by our tools, erased
+  only by a documented operation under rule 7), 256 KiB SRAM (our
   whole image lives there), QSPI 2 MiB (AT25SF161, DOC).
 - HSE 25 MHz, official SYSCLK 96 MHz (bring-up stays on HSI 16 MHz).
 - Shared with the former V2: screen 320×240 on SPI4 (PE9/11/13/15); DAC
@@ -161,4 +196,4 @@ All DOC-D (decompiled official firmware 3.1.2) unless stated; nothing EXP yet.
 
 ## Decisions
 
-docs/decisions/README.md (ADR 0001–0014).
+docs/decisions/README.md (ADR 0001–0015).
