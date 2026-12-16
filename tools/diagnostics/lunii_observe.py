@@ -291,6 +291,8 @@ def list_usb():
     if devices is None:
         print("tool limitation: libusb not available, endpoints not listed", file=sys.stderr)
         return []
+    if not devices:
+        print("No USB descriptors visible to libusb. Device presence is unknown.", file=sys.stderr)
     devices = format_usb(devices)
     if platform.system() == "Darwin":
         try:
@@ -323,6 +325,11 @@ def ioreg_names(data):
 
 def run_plist(command):
     result = subprocess.run(command, capture_output=True, check=True, timeout=60)
+    if not result.stdout.strip():
+        if command[0] == "ioreg":
+            raise OSError("IORegistry returned no USB data. Check accessory access and cable. "
+                          "Device presence is unknown.")
+        raise OSError("diskutil returned no volume data")
     return plistlib.loads(result.stdout)
 
 
@@ -583,14 +590,21 @@ def inventory(mount: Path, allow_writable: bool = False, not_a_lunii: bool = Fal
     })
 
 
-LUNII_ROOT = set(".md .pi .cfg .bgt .logo .nm version uplugged wifi.prefs cmd fa.bin fad.bin .content etc".split())
+# Archived application and BL 3.0 filenames. A name alone cannot prove installation.
+UPDATE_NAMES = {
+    "fa.bin.tmp": "download staging",
+    "fa.bin": "update candidate",
+    "fa_d.bin": "loader intermediate, sensitive",
+    "fad.bin": "alternate spelling in community notes",
+}
+LUNII_ROOT = set(".md .pi .cfg .bgt .logo .nm version uplugged wifi.prefs cmd .content etc".split())
 # Written by third-party tools, not by the Lunii: Lunii.QT keeps hidden stories there.
 TOOL_ROOT = {".pi.hidden": "Lunii.QT", ".content.hidden": "Lunii.QT"}
 HOST_ROOT = {".fseventsd", ".Spotlight-V100", ".Trashes", ".DS_Store", "System Volume Information"}
 
 
 def root_classification(name):
-    if name in LUNII_ROOT:
+    if name in LUNII_ROOT or name.lower() in UPDATE_NAMES:
         return "lunii"
     if name in TOOL_ROOT:
         return "third-party tool"
@@ -654,8 +668,10 @@ def report_storage(inv: dict) -> str:
         lines.append(f"  {sanitize(head):24} {entry['files']:6} files {entry['bytes']:12} bytes")
     lines.append(f"total  : {len(inv['files'])} files" +
                  ("" if inv.get("complete", False) else " (INCOMPLETE: errors or limits reached)"))
-    if "fa.bin" in inv["files"]:
-        lines.append("note   : fa.bin present (official update file, never read by this tool)")
+    for path, meta in inv["files"].items():
+        role = UPDATE_NAMES.get(path.lower())
+        if role and not meta.get("symlink"):
+            lines.append(f"note   : {path} present ({role}, contents never read by this tool)")
     lines.append(f"errors : {len(inv.get('errors', []))}")
     for error in inv.get("errors", [])[:10]:
         lines.append(f"  {error['path']}: {error['error']}")
