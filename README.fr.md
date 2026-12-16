@@ -13,10 +13,24 @@ chapitres, reprise exacte après extinction, minuterie). Suivront podcasts,
 musique, bruits blancs, et la synchronisation avec un serveur
 [Audiobookshelf](https://www.audiobookshelf.org/).
 
-> **État : phase 0/1 — rien n'a encore tourné sur une vraie Lunii.**
-> La logique applicative est écrite et testée sur ordinateur ; le premier
-> firmware de bring-up V2 compile mais n'a pas encore été essayé sur le
-> matériel.
+> **État : rien n’a encore tourné sur une vraie Lunii.** La logique
+> applicative est testée sur ordinateur ; les firmwares V3 compilent,
+> mais aucun support matériel n’est annoncé comme fonctionnel sans
+> validation expérimentale. La **V3 est la priorité et la seule cible
+> activement développée** ([ADR 0014](docs/decisions/0014-v3-only-active-target.md)).
+> Jalons, dans l’ordre : (1) notre code en RAM sur une V3,
+> (2) lecture d’un MP3 depuis sa SD, (3) installation non invasive,
+> entièrement logicielle et accessible au grand public, si possible.
+> Cette installation est un objectif majeur, mais **aucune méthode n’est
+> connue aujourd’hui** : le firmware principal V3 est signé ECDSA et le
+> MCU est sous RDP 1 (DOC, [matériel V3](docs/hardware/lunii-v3/hardware.md)).
+> Voir la [matrice de compatibilité](docs/hardware/lunii-v3/compatibility.md),
+> la [recherche sur l’installation](docs/installation/README.md) et
+> [ROADMAP.md](ROADMAP.md).
+
+La V2 est une cible historique : ses travaux sont conservés au tag
+`v2-final` et dans la [documentation héritée](docs/hardware/legacy/README.md).
+La V1 ne fait plus partie des objectifs.
 
 Projet indépendant, sans lien avec Lunii. Il ne reproduit ni les histoires
 interactives, ni leur format chiffré, ni les services en ligne de Lunii.
@@ -78,18 +92,17 @@ Le rendu PPM autonome accepte `library`, `player`, `chapters` et
 | `firmware/app/` | logique applicative indépendante du matériel (lecteur, bibliothèque, progression, interface, entrées, décodage MP3) |
 | `firmware/hal/` | interfaces (ports) vers le matériel |
 | `firmware/bsp/stm32f7/` | démarrage, horloge, UART, GPIO (registres CMSIS) |
-| `firmware/boards/lunii-v2/` | brochage V2 et firmware de bring-up |
-| `firmware/linker/` | scripts d'édition de liens (RAM, QSPI) |
+| `firmware/boards/lunii-v3/` | brochage V3, profils matériels et firmwares de diagnostic en RAM |
+| `firmware/linker/` | scripts d’édition de liens (RAM uniquement) |
 | `firmware/third_party/` | CMSIS, jsmn, minimp3 (versions épinglées) |
 | `simulator/` | simulateurs terminal et graphique SDL2, rendu PPM et implémentations desktop des ports |
-| `tools/` | import de livres audio, sauvegarde et images firmware |
+| `tools/` | import de livres audio, chargeur RAM et outils de banc |
 | `tests/` | tests unitaires, d'intégration, fixtures |
 | `docs/` | matériel, architecture, décisions (ADR), procédures |
 | `references/` | dépôts de rétro-ingénierie clonés (hors Git) |
 | `backups/` | sauvegardes d'appareils (hors Git) |
 
-Répertoires prévus mais encore vides (non suivis) : `firmware/drivers/`,
-`esp32/`, `shared/protocol/`, `tests/hardware/`.
+Les pilotes STM32 sont dans `firmware/drivers/stm32f7/`.
 
 ## Documentation
 
@@ -105,7 +118,12 @@ Répertoires prévus mais encore vides (non suivis) : `firmware/drivers/`,
 
 Aucun script de ce dépôt n'efface, ne programme la flash ni ne modifie les
 protections d'un appareil. Les seules opérations matérielles fournies sont
-la **lecture** (sauvegarde) et l'**exécution en RAM**. Voir AGENTS.md.
+l’identification en **lecture seule** et l’**exécution en RAM**, avec
+RDP 1 obligatoire. Aucun outil de sauvegarde V3 n’est disponible : la
+flash interne est illisible sous RDP 1. Ne jamais modifier RDP ou les
+option bytes, ni écrire en flash pendant une séance. Voir les
+[limites de sauvegarde](docs/development/backup-restore.md) et la
+[première séance](docs/development/first-session.md).
 
 ## Contribuer
 

@@ -3,13 +3,15 @@
 Légende : ✅ fait et vérifié · 🧪 fait, vérifié uniquement sur ordinateur ·
 🚧 en cours · ⏳ à faire · ⛔ bloqué (cause indiquée)
 
-Dernière mise à jour : 2026-12-15 (fin de l'itération 3).
+Dernière mise à jour : 2026-12-16 (migration vers la V3, [ADR 0014](docs/decisions/0014-v3-only-active-target.md)).
+
+Cible active : **Lunii V3 uniquement**. La V2 est une cible historique (tag `v2-final`, [docs/hardware/legacy/](docs/hardware/legacy/README.md)) ; la V1 sort des objectifs. État par révision : [matrice de compatibilité](docs/hardware/lunii-v3/compatibility.md).
 
 ## Jalons matériels (ordre strict, AGENTS.md)
 
-1. ⏳ Notre firmware exécuté **en RAM** sur une vraie Lunii (V2, ou V3 en mode RAM seul : [ADR 0013](docs/decisions/0013-v3-development-target-ram-only.md)) — outils et procédure prêts ([first-session.md](docs/development/first-session.md)), jamais exécutés. Appareil disponible : `v3-a` (V3, SWD repéré par continuité) ; aucune V2.
-2. ⏳ Lire un MP3 depuis la carte SD de la V2 — pilotes SD (lecture seule), FatFs, DAC/DMA, ampli et diagnostic `diag-mp3` 🧪 compilés seulement.
-3. ⏳ Firmware installable et restaurable **sans démontage** — étudié (ADR 0008, 0012), verrouillé.
+1. ⏳ **Priorité** : notre firmware exécuté **en RAM** sur une vraie Lunii V3 ([ADR 0013](docs/decisions/0013-v3-development-target-ram-only.md), [0014](docs/decisions/0014-v3-only-active-target.md)) — bring-up et diagnostics `lunii-v3-*-ram` 🧪 compilés seulement ; outils et procédure prêts ([first-session.md](docs/development/first-session.md)), jamais exécutés. Appareil : `v3-a` (SWD repéré par continuité, console UART4 à localiser). Sonde ST-LINK à recevoir.
+2. ⏳ Lire un MP3 depuis la carte SD de la V3 — pilotes SD (lecture seule), FatFs, DAC/DMA, ampli PAM8019 et `diag-mp3` 🧪 compilés seulement ; l'ampli n'est piloté que si le profil choisi correspond aux straps PD3/PD4.
+3. ⏳ **Installation entièrement logicielle, accessible au grand public, si elle existe** — chantier de recherche indépendant ([docs/installation](docs/installation/README.md)) : USB, SD, Wi-Fi/OTA, récupération officielle. Aucune méthode connue (firmware signé ECDSA, RDP 1).
 
 ## Phase 0 — Étude de faisabilité
 
@@ -17,13 +19,21 @@ Dernière mise à jour : 2026-12-15 (fin de l'itération 3).
 - ✅ Composants V2/V3 identifiés depuis les sources (statuts DOC/HYP)
 - 🚧 Matrice GPIO : V2 et V3 au statut DOC-D (firmware officiel décompilé), à confirmer par mesure
 - ✅ Comparaison des générations
-- ✅ Inconnues listées (docs/hardware/lunii-v2/hardware.md)
+- ✅ Inconnues listées (docs/hardware/legacy/lunii-v2/hardware.md, docs/hardware/lunii-v3/hardware.md)
 - ✅ Méthodes de démarrage étudiées (docs/development/boot-methods.md)
 - ✅ Procédures de sauvegarde/restauration documentées (non testées)
 - ✅ Liste du matériel à acheter
 - ⏳ Relevé physique des cartes (photos, révisions, points de test) — **manipulation**
 
-## Phase 1 — Bring-up matériel V2
+## Migration vers la V3 (2026-12-16, ADR 0014)
+
+- ✅ Tag `v2-final` sur le dernier état V2 ; code V2 retiré de `main` ; guide de reprise de la V2
+- 🧪 Carte `lunii-v3` avec profils matériels par révision (ampli, chargeur), sélection explicite, vérification par straps ; détection automatique désactivée tant que non validée
+- 🧪 Budget mémoire « RAM seule » : l'application complète tient en SRAM (SRAM1 170 464 / 176 128 octets, DTCM 39 104 / 45 056) — marge mince
+- ✅ CI : V3 seulement, tests d'intégration Audiobookshelf, annulation des exécutions obsolètes
+- ⏳ Relever PD3/PD4/PD0/PD1 sur `v3-a` (bring-up) et choisir son profil
+
+## Phase 1 — Bring-up matériel (pilotes écrits pendant l'itération 3, portés sur la V3)
 
 - 🧪 Independent RAM diagnostic firmwares (diag-input, diag-audio, diag-lcd, diag-sd, diag-mp3) and STM32F7 drivers (ol_clock, ol_amp, ol_audio_dac, ol_lcd_ili9341, ol_sdmmc) implemented and host-tested.
 
@@ -36,20 +46,20 @@ Dernière mise à jour : 2026-12-15 (fin de l'itération 3).
 - 🧪 Full application memory budgets checked on the cross-build ([measurements](docs/architecture/memory-budget.md)).
 
 - ✅ Toolchain (ARM GNU 14.3, CMake, Ninja, OpenOCD)
-- ✅ Firmware minimal compilable (RAM et QSPI)
-- ✅ Scripts d'édition de liens RAM / QSPI + garde-fou d'adresses
+- ✅ Firmware minimal compilable (RAM ; les images QSPI V2 sont retirées)
+- ✅ Script d'édition de liens RAM + garde-fou d'adresses
 - 🧪 Exécution depuis la RAM sans modifier la flash : outil prêt, **jamais exécuté**
 - 🧪 Initialisation MCU (HSI, SysTick, FPU, VTOR) : compilée seulement
 - 🧪 Logs UART4 : compilés seulement
 - 🧪 Lecture des boutons/molette : brochage DOC-D, décodeur de molette 10 positions testé sur ordinateur, bring-up compilé seulement
-- ⏳ Sauvegarde SWD de chaque appareil — **manipulation**
+- ⛔ Sauvegarde SWD complète : impossible sur la V3 (flash interne illisible sous RDP 1) ; sauvegarde QSPI/SD à décider
 - 🧪 Initialiser l'écran (ILI9341 sur SPI4, brochage DOC-D) : pilote écrit et diag-lcd prêt
 - 🧪 Afficher une image : rendu par bandes (mire barres, damier, texte) prêt en RAM
 - 🧪 Lire la carte SD (SDMMC2 + FatFs lecture seule, diag-sd prêt en RAM)
 - 🧪 Sortie audio (DAC PA4 + TIM6 + DMA1 S5, ampli PC4/PC5 : DOC-D) : pilote écrit et diag-audio prêt
 - 🧪 Produire un signal sonore : générateur sinusoïdal 440 Hz borné (≤ 1/16) prêt en RAM
 - 🧪 Lire un premier MP3 (décodeur minimp3 + DAC + ampli PAM8019 borné, diag-mp3 prêt en RAM)
-- 🧪 Modèle CRC du bootloader confirmé hors ligne sur deux images officielles ; préparation de fa.bin **verrouillée** tant que la restauration n'est pas testée
+- (V2, héritage) Modèle CRC du bootloader V2 et préparation de fa.bin : retirés de `main`, conservés sous le tag `v2-final`
 
 ## Phase 2 — MVP livre audio
 
@@ -65,18 +75,19 @@ Dernière mise à jour : 2026-12-15 (fin de l'itération 3).
 - 🧪 Simulateur terminal
 - 🧪 Rendu par bandes RGB565 des quatre écrans, polices UTF-8 et couvertures BMP
 - 🧪 Simulateur SDL2 avec lecture MP3, volume, événement batterie et coupure simulée
-- ⏳ Gestion de l'alimentation, batterie, volume
+- ⏳ Gestion de l'alimentation, batterie (ADC3_IN9), chargeur (selon profil), volume (ADC1_IN3), watchdog
 - ⏳ Persistance des réglages
 
-## Phase 3 — Portage V3
+## Phase 3 — Spécificités V3 et installation
 
 - ✅ Étude documentaire du bootloader et des protections (RDP 1, ECDSA)
-- ⏳ Procédure de programmation et récupération sûre
-- ⏳ Communication STM32/ESP32 (SDIO découvert, protocole à définir)
+- ⏳ Pistes d'installation logicielle (USB, SD, OTA, récupération officielle) — [docs/installation](docs/installation/README.md)
+- ⏳ Transport SDIO (SDMMC1), protocole ESP-AT et service réseau derrière `ol_net.h` (firmware ESP32 d'origine conservé)
+- ⏳ Ampli MAX9792, détection analogique du jack, NFC (I2C1)
 
 ## Phases 4–5
 
 - 🧪 Portable Audiobookshelf catalogue, resumable downloads and offline progress replay (host simulation and ARM compilation).
 - 🧪 Audiobookshelf integration test suite against a real Docker container (Audiobookshelf 2.39.0) with POSIX blocking TCP transport, API key lifecycle, download resumption, progress sync, and offline queue replay under network faults.
 
-⏳ Audiobookshelf integration with a live server and V3 transport, profiles, offline-first application integration, Bluetooth, OTA and V1.
+⏳ Audiobookshelf over the V3 ESP32 transport, profiles, offline-first application integration, Bluetooth. (V1: removed from the goals, ADR 0014.)

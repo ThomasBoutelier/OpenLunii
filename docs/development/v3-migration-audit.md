@@ -133,25 +133,70 @@ validation.
 | ADR 0013 | — | amended by ADR 0014 (V3 becomes the default target) |
 | `first-hardware-steps.md`, `bench-checklist.md`, `first-session.md`, `backup-restore.md`, `boot-methods.md` | A | V3 path becomes the main path; V2 backup procedure moves to legacy |
 
-## 3. Proposed migration sequence (one PR each, tests green at every step)
+## 3. Migration performed (branch `v3-migration`, 2026-12-16)
 
-1. **ADR 0014** + tag `v2-final` on `72e3c2d` + legacy revival guide
-   (`docs/hardware/legacy/README.md`). Docs only.
-2. **Hardware profiles**: `firmware/boards/lunii-v3/` with a central
-   per-revision profile table (amp, charger, jack, USB, revision pins,
-   peripherals present), explicit selection, auto-detection only where the
-   official firmware proves it reliable (PD3/PD4 are read by the official
-   firmware: DOC-D, still P until measured). Unit-tested profile logic.
-3. **Move bring-up and diagnostics to the V3 board**, rename targets
-   `lunii-v3-*`, remove `*-qspi` and V2 board files; V3 RAM-only budget.
-4. **Tools**: V3 default, remove V2 backup and CRC tools (tag keeps them);
-   keep every safety test that still applies.
-5. **CI**: V3 targets only, `concurrency` with `cancel-in-progress`.
-6. **Docs**: README(.fr), AGENTS, ROADMAP, CONTRIBUTING, compatibility
-   matrix, legacy move.
-7. Directory reorganisation toward the proposed layout (`core/`,
-   `services/`, `integrations/`), only where it moves existing code, done
-   last because it touches every include path.
+| Step | Commit subject | Notes |
+|---|---|---|
+| Audit | `docs: audit du code pour la migration vers la V3` | this document |
+| ADR | `docs: ADR 0014 ...` | supersedes 0002/0008/0012, amends 0013; docs moved to `docs/hardware/legacy/`; revival guide |
+| Firmware | `firmware: carte Lunii V3 avec profils matériels ...` | `boards/lunii-v3`, `ol_v3_profile`, V3 RAM images, RAM-only budget |
+| Review fixes | `firmware: corrections de la relecture des profils V3 (Codex)` | straps checked with pull-up and pull-down, default profile `none`, full test matrix |
+| Tools | `tools: réserver les outils à la V3 ...` | written by Codex, reviewed and integrated by Claude |
+| CI | `build: CI V3 seulement ...` | |
+| Docs | `docs: documentation publique et de développement pour la V3` | README(s), AGENTS, ROADMAP, CONTRIBUTING, compatibility matrix, installation, architecture |
+
+The directory reorganisation was evaluated in
+[../architecture/target-architecture.md](../architecture/target-architecture.md):
+only moves that create a real boundary were done (board, legacy docs,
+installation docs); the rest is planned with the change that needs it.
+
+## 4. Report: tests, memory budgets, remaining blockers
+
+### Tests
+
+- `make test`: 24 CTest suites, all passing (C under ASan/UBSan, Python
+  tools). New: `unit_v3_profile`. Removed with their feature:
+  `tools_firmware-flash` (V2 CRC tool) and the V2 backup tests (listed in
+  the tools commit).
+- `make firmware`: 0 warnings; images `lunii-v3-bringup-ram`,
+  `lunii-v3-diag-{input,lcd,audio,sd,mp3}-ram`, `lunii-v3-app-sizecheck`.
+- Bench safety suite: 30 tests, RAM-loader tests run against the real V3
+  ELFs (also in the CI `firmware-v3` job).
+- Mutation checks (each made at least one test fail, then reverted):
+  profile check always OK; detection forced on; PD3 ignored; budget load
+  region check removed; probe accepting RDP 0 (5 failures); loader
+  honouring `OL_TARGET=v2` to skip identification.
+- Generic tests kept untouched: audio, persistence, safety guards, storage,
+  network, ABS integration (`make test-abs`, now also in CI).
+
+### Memory (RAM-only V3 image, measurement link)
+
+| Region / component | Used | Limit | Capacity |
+|---|---|---|---|
+| SRAM1 (code + bulk + DMA) | 170 464 | 176 128 | 180 224 |
+| DTCM (data, bss, stacks) | 39 104 | 45 056 | 65 536 |
+| SRAM2 | 0 | 14 336 | 16 384 |
+| mp3 / gfx / net / hw / app | 16 452 / 5 210 / 11 994 / 2 381 / 8 660 | unchanged limits | |
+
+Total ≈ 209.6 KiB of 256 KiB. **The image fits, with ≈ 5.5 KiB left in
+SRAM1.** The size check does not yet include the STM32 drivers, FatFs and
+the future ESP-AT stack (≈ 25–40 KiB of code, HYP): the complete product
+will **not** fit in RAM as laid out today. Options, to decide later: use
+SRAM2 and the free DTCM (≈ 26 KiB), a slimmer RAM image per milestone, or an
+installation method that allows execution from QSPI.
+
+### Remaining blockers
+
+| # | Blocker | Kind | Next step |
+|---|---|---|---|
+| B1 | No ST-LINK probe yet; console UART4 pads on `v3-a` not located | hardware | receive probe; find TP pads for pins 34/35 |
+| B2 | `reset halt` under RDP 1 untested (core may lock on vector fetch) | experimental | first session; fallback `halt` without reset (ADR 0013) |
+| B3 | Strap meaning (PD3/PD4) is DOC-D, revision pins INC; `v3-a` profile unknown | experimental | bring-up profile line, then set `OL_V3_PROFILE` |
+| B4 | MAX9792 amplifier, analog jack, battery/charger, watchdog, NFC not implemented | development | after milestone 1 |
+| B5 | ESP32: SDIO transport and ESP-AT protocol not written; AT subset of the official firmware unknown | development | ESP32 UART8 console log, then transport |
+| B6 | RAM-only memory margin (see above) | design | decide before milestone 2 integration |
+| B7 | No known software installation path on the V3 (ECDSA, AES, RDP 1) | research | tracks in [../installation/README.md](../installation/README.md) |
+| B8 | Second-party review: the tools part was written by Codex and reviewed by Claude; the firmware part (written by Claude) is reviewed by Codex before the pull request; the pull request itself still needs the maintainer's review | process | pull request review |
 
 Not created now (no code yet): `drivers/nfc`, `drivers/esp_at`,
 `services/power`, `services/timers`, `tools/installer`, `tools/recovery`,
