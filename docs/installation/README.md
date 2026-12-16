@@ -16,7 +16,7 @@ selected and the source of the image are unknown.
 | Concern | What it is | Where it lives |
 |---|---|---|
 | Application firmware | OpenLunii itself (`firmware/`), independent of how it gets onto a device | `firmware/` |
-| Boot components | any custom stage that would let unsigned code start; none exists | not created |
+| Boot components | future owner-authorized startup and recovery | [host-only policy model](../../tools/boot_model/README.md), no target loader |
 | Distribution format | how an OpenLunii image is packaged for an installer; undefined until a method exists | not created |
 | Installer | puts the image on a device and makes it start | not created (`tools/installer/` when real) |
 | Backup | saves what is needed to go back; under RDP 1 the internal flash is unreadable | not created (V2 tool removed, see legacy) |

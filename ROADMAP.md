@@ -35,6 +35,9 @@ Aucun chargement ni changement de protection sur le matériel.
 | [Banc et console](docs/development/v3-bench-readiness.md) | ⛔ Sonde attendue, PA0 à identifier | STLINK-V3MINIE, mesures hors tension, alimentation vérifiée | Identification acceptée, bannière et trois ticks croissants, retour à la 3.1.5 et journal daté |
 | Indication visuelle | ⏳ Compteur SRAM compilé | Session de débogage contrôlée à valider, circuit PE9 inconnu | Incréments observés sur le Mac. Aucun pilotage d’écran avant validation électrique |
 | Profils matériels | ⏳ Quatre combinaisons documentaires | Marquages et mesures PD3/PD4 | Concordance sur carte réelle, date et preuve avant toute détection automatique |
+| [Démarrage indépendant](docs/decisions/0016-v3-boot-policy-model.md) | 🧪 Proposition A/B, aucune disposition adoptée | Géométrie QSPI, taille du chargeur, vecteurs par emplacement | Deux images liées et vérifiées, reprise documentée, budget du chargeur démontré |
+| [Mise à jour et récupération](tools/boot_model/README.md) | 🧪 Modèle hôte et tests de coupures | Images synthétiques, clés éphémères | Rejet des images invalides, essai unique puis retour ou récupération, mutations détectées |
+| Validation des défaillances physiques | ⛔ Aucun essai destructif | Méthode de programmation, procédure relue et consentement ponctuel | Reprise après coupure et watchdog mesurés sur cible préparée |
 
 ## Jalons matériels (ordre strict, AGENTS.md)
 
