@@ -49,7 +49,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build libsdl2-dev
+      # ffmpeg generates the test audiobook uploaded to the server.
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build libsdl2-dev ffmpeg
       # Real Audiobookshelf server in Docker (pinned image), simulator client.
       - run: make test-abs
 
