@@ -7,19 +7,22 @@ Dernière mise à jour : 2026-12-16 (étude de faisabilité de l'installation ; 
 
 Cible active : **Lunii V3 uniquement**. La V2 est une cible historique (tag `v2-final`, [docs/hardware/legacy/](docs/hardware/legacy/README.md)) ; la V1 sort des objectifs. État par révision : [matrice de compatibilité](docs/hardware/lunii-v3/compatibility.md).
 
-## Priorité immédiate — étude de faisabilité de l'installation (2026-12-16)
+## Chantier A — Installation non invasive
 
-Suspendus pendant l'étude : pilotes complets, nouvelles applications,
-optimisations mémoire, SDK, fonctionnalités Audiobookshelf.
+Priorité de recherche. Aucun accès propriétaire documenté identifié.
+La perte de données est acceptable en principe. Elle exige toujours une
+procédure relue et un accord ponctuel. Préserver la version 3.1.5.
 
-Exigence (2026-12-16) : ni démontage ni programmateur externe ; la perte du firmware officiel, des données et du retour au système Lunii est acceptable (un déverrouillage constructeur avec effacement complet conviendrait).
+| Tâche | État | Dépendance | Critère de validation |
+|---|---|---|---|
+| [Étude des interfaces](docs/installation/feasibility-study.md) | ✅ Périmètre public examiné | Notice, FAQ Lunii, documentation ST | Distinguer transfert, programmation et autorisation |
+| [Observations X1–X8](docs/installation/experiments-v3.md) | ✅ Une V3, MSC seul en mode normal | Inventaires locaux | Version affichée et métadonnées concordantes, limites des captures consignées |
+| [Chaîne de confiance](docs/installation/independent-boot-audit-v3.md) | 🧪 Trois contenus signés | Archives 3.1.2/3.1.3 | Vérifications croisées et contrôles négatifs reproductibles |
+| Diagnostic de stockage et USB | 🧪 Outil testé, nouvelle connexion non détectée | USB visible, montage en lecture seule | Nouvelle capture complète, compteur d’écriture stable, aucun identifiant publié |
+| Réinstallation, maintenance et fin de vie | ⛔ La FAQ confirme la réinstallation officielle, aucune délégation établie | Documentation constructeur ou réponse à l’étude §7 | Accès externe, autorisation du code et reprise après coupure démontrés ensemble |
+| Révision 3.1.5 et coprocesseur | ⏳ Politique interne inconnue | Preuves attribuables à la bonne version | Identifier chargeur, logiciel ESP et politique de mise à jour sans synchroniser v3-a |
 
-- ✅ Cartographie des interfaces et matrice de faisabilité ([feasibility-study.md](docs/installation/feasibility-study.md)) — **aucune méthode documentée identifiée** dans les sources étudiées et les interfaces observées (absence de méthode identifiée, pas une preuve d'impossibilité) ; seule voie identifiée : le constructeur
-- ✅ Premières observations sur une vraie V3 en USB, 2026-12-16 ([experiments-v3.md](docs/installation/experiments-v3.md)) : une seule interface stockage de masse (aucune DFU/CDC/HID), firmware 3.1.5, inventaire sans écriture (compteur macOS à 0)
-- ✅ Outil d'observation en lecture seule (`tools/diagnostics/lunii_observe.py`) testé sous macOS sur la Lunii branchée
-- 🧪 Programme minimal `lunii-v3-hello-ram`, console UART seule (rétroéclairage non piloté), compilé et vérifié hors ligne
-- ⏳ Expériences X4–X8 avec le mainteneur (débranchement, appareil éteint, démarrage, version affichée, synchronisation)
-- ⏳ Questions à Lunii et à l'auteur de Lunii_v3.RE (§7 de l'étude) : à envoyer par le mainteneur
+Pilotes complets, applications, multimédia, SDK et Audiobookshelf restent suspendus.
 
 ## Jalons matériels (ordre strict, AGENTS.md)
 

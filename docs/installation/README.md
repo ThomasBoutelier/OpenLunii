@@ -1,15 +1,15 @@
 # Installing OpenLunii on a Lunii V3
 
-**There is no installation procedure today.** OpenLunii runs on a V3 only
-from RAM, loaded over SWD by a developer with an opened device (milestone 1,
-[first-session.md](../development/first-session.md)); a reset or power cycle
-brings the official firmware back. A fully software installation, usable by
-the general public, is a major goal of the project (milestone 3,
-[ADR 0014](../decisions/0014-v3-only-active-target.md)), not a promise: it may
-turn out to be impossible without the manufacturer's keys.
+**No public installation procedure has been established.** V3 RAM
+diagnostics are compiled only. Hardware execution remains unverified.
+The [independent audit](independent-boot-audit-v3.md) qualifies earlier
+claims about USB power, ROM support, recovery and release eligibility.
+See [ADR 0015](../decisions/0015-permanent-rules-and-phase-restrictions.md).
 
-This page frames the research. Nothing here may be implemented in the
-application firmware before a method is validated.
+Preserve the 3.1.5 unit. Avoid both synchronization and factory reset.
+The [manufacturer's V3 instructions](https://support.lunii.com/hc/fr/articles/360002372418-Comment-r%C3%A9initialiser-Ma-Fabrique-%C3%A0-Histoires)
+include firmware reinstallation among the effects of a reset. The version
+selected and the source of the image are unknown.
 
 ## Separate concerns
 
@@ -41,9 +41,9 @@ Three different things must never be confused:
 | RDP level 1: the debugger cannot read internal flash; RDP 1 → 0 mass-erases it, including device keys and serial | DOC | R2, RM0431 |
 | Main firmware checked by SHA-256 + ECDSA secp256r1 before execution | DOC | R2 ANALYSIS_v3 |
 | Firmware updates (`fa.bin`) are AES-CBC encrypted with a per-device key | DOC | R2 |
-| No anti-rollback of firmware versions | DOC | R2 |
+| Older signed releases reportedly accepted on archived versions, current policy INC | DOC | R2 |
 | Backup image at QSPI offset 0x100000, used by the bootloader on failure | DOC-D | bootloader 3.0 |
-| The bootloader still tests PA10 for USB presence; the main firmware uses PB13 | DOC-D | firmware 3.1.2 |
+| PA10 conditions a battery check. Standby flag controls update search. The application uses PB13 | DOC-D | archived loader and 3.1.2 main, audit §1 |
 | A bootloader without signature check exists (R2 author), unpublished; installing it erases the device data | DOC | R2 |
 
 ## Feasibility study
@@ -60,9 +60,9 @@ route identified is the manufacturer (signature, or unlock with full erase).
 
 | Track | Question to answer | Status |
 |---|---|---|
-| USB (official updater, mass storage) | Which commands or files does the official application send? Can anything reach execution without a signature? | documented: mass storage only, signed updates (study §1–3); E1–E5 to run |
-| SD card (`fa.bin`, backup image) | Does the bootloader accept anything unsigned from the SD or the backup slot? Does the missing anti-rollback open a path with an older signed firmware? | documented: no; downgrade stays signed (study §2–3) |
-| Wi-Fi / OTA (ESP32) | How are OTA updates fetched and verified? Is the ESP32 firmware (ESP-AT) itself a path? | documented in part: same bootloader check; device-side download INC |
+| USB (official updater, mass storage) | Which commands or files does the official application send? Can anything reach execution without a signature? | documented: mass storage only, signed updates (study §1–3), X1–X8 recorded |
+| SD card (`fa.bin`, backup image) | Does the bootloader accept anything unsigned from the SD or the backup slot? Does the current release permit downgrade? | signed samples verified, current downgrade policy INC |
+| Wi-Fi / OTA (ESP32) | How are OTA updates fetched and verified? Is the ESP32 firmware (ESP-AT) itself a path? | documented in part: download and software reset in archived tasks, 3.1.5 handoff INC |
 | Official recovery | What does the manufacturer's recovery do, and what does it restore? | documented: backup firmware restores official firmware only |
 | Signed-firmware behaviour | Can an official signed firmware be made to load our code (file formats, parsers)? | **out of scope**: would be vulnerability research (study scope) |
 | Bootloader replacement on `v3-a` | Learning only (requires disassembly, destroys device data): ADR 0015 rule 7 | not started |
