@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+- V3 hello UART and debugger counter RAM builds with enforced budgets and vector checks. Receive-only hello session and first-bench wiring guide. Compiled only.
+
 - V3 audit of archived signed images, software reset and USB descriptors. The Lunii reset FAQ includes firmware reinstallation. Read-only diagnostics flag update filenames without reading their contents and distinguish missing USB evidence from a negative observation.
 
 - Installation feasibility study for the V3 (interface map, feasibility matrix, limitations, questions for Lunii and for the author of Lunii_v3.RE), with first experiments on a real V3 over USB (`docs/installation/experiments-v3.md`): only a mass-storage interface, firmware 3.1.5. No documented method identified (not a proof of impossibility). Requirement relaxed: data and official firmware need not be kept. Now the immediate priority.

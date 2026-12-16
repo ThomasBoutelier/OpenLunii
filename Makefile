@@ -58,7 +58,7 @@ demo-sd:
 
 .PHONY: bench-identify bench-console bench-report bench-run
 # Load one RAM-only firmware through the bench session (identification + confirmation):
-#   make bench-run NAME=v3-a FW=bringup | diag-input | diag-lcd | diag-audio | diag-sd | diag-mp3
+#   make bench-run NAME=v3-a FW=hello | bringup | diag-input | diag-lcd | diag-audio | diag-sd | diag-mp3
 # Lunii V3 only (ADR 0014): read-protected device, RAM execution only.
 FW ?= bringup
 bench-run: firmware

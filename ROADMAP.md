@@ -24,6 +24,18 @@ procédure relue et un accord ponctuel. Préserver la version 3.1.5.
 
 Pilotes complets, applications, multimédia, SDK et Audiobookshelf restent suspendus.
 
+## Chantier B — Firmware indépendant
+
+Le travail hors ligne avance indépendamment de l’accès grand public.
+Aucun chargement ni changement de protection sur le matériel.
+
+| Tâche | État | Dépendance | Critère de validation |
+|---|---|---|---|
+| [Preuve RAM minimale](docs/development/hello-ram.md) | 🧪 Deux variantes compilées | ARM GNU 14.3.rel1 | Deux compilations identiques, vecteurs et symboles vérifiés, binaire ≤ 4 Kio et segment ≤ 16 Kio |
+| [Banc et console](docs/development/v3-bench-readiness.md) | ⛔ Sonde attendue, PA0 à identifier | STLINK-V3MINIE, mesures hors tension, alimentation vérifiée | Identification acceptée, bannière et trois ticks croissants, retour à la 3.1.5 et journal daté |
+| Indication visuelle | ⏳ Compteur SRAM compilé | Session de débogage contrôlée à valider, circuit PE9 inconnu | Incréments observés sur le Mac. Aucun pilotage d’écran avant validation électrique |
+| Profils matériels | ⏳ Quatre combinaisons documentaires | Marquages et mesures PD3/PD4 | Concordance sur carte réelle, date et preuve avant toute détection automatique |
+
 ## Jalons matériels (ordre strict, AGENTS.md)
 
 1. ⏳ **Priorité** : notre firmware exécuté **en RAM** sur une vraie Lunii V3 ([ADR 0013](docs/decisions/0013-v3-development-target-ram-only.md), [0014](docs/decisions/0014-v3-only-active-target.md)) — bring-up et diagnostics `lunii-v3-*-ram` 🧪 compilés seulement ; outils et procédure prêts ([first-session.md](docs/development/first-session.md)), jamais exécutés. Appareil : `v3-a` (SWD repéré par continuité, console UART4 à localiser). Sonde ST-LINK à recevoir.
