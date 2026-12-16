@@ -12,7 +12,7 @@ GENERATOR  ?= Ninja
 help:
 	@echo "make toolchain    installe arm-none-eabi-gcc dans .toolchain/ (sans sudo)"
 	@echo "make test         compile et lance tous les tests hôte (C + Python)"
-	@echo "make firmware     compile les firmwares STM32 (bring-up V2)"
+	@echo "make firmware     compile les firmwares Lunii V3 (images RAM seulement)"
 	@echo "make sim SD=dir   lance le simulateur terminal sur une racine de carte SD"
 	@echo "make sim-gui SD=dir   lance le simulateur graphique SDL2"
 	@echo "make demo-sd      génère une carte de démonstration sonore avec FFmpeg"
@@ -42,7 +42,7 @@ sim: host
 	$(HOST_DIR)/openlunii_sim $(SD)
 
 run-ram: firmware
-	tools/firmware-flash/run-in-ram.sh $(FW_DIR)/lunii-v2-bringup-ram.elf
+	tools/firmware-flash/run-in-ram.sh $(FW_DIR)/lunii-v3-bringup-ram.elf
 
 backup:
 	@test -n "$(NAME)" || (echo "usage : make backup NAME=v2-salon" && exit 2)
@@ -67,7 +67,7 @@ demo-sd:
 #   make bench-run NAME=v3-a TARGET=v3 FW=bringup   (read-protected V3, ADR 0013)
 FW ?= bringup
 bench-run: firmware
-	python3 tools/bench/session.py --name "$(BENCH_NAME)" --target $(TARGET) bringup --elf $(FW_DIR)/lunii-v2-$(FW)-ram.elf
+	python3 tools/bench/session.py --name "$(BENCH_NAME)" --target $(TARGET) bringup --elf $(FW_DIR)/lunii-v3-$(FW)-ram.elf
 BENCH_NAME = $(if $(NAME),$(NAME),v2-bench)
 # TARGET=v3: read-protected V3, RAM execution only (ADR 0013). Backup stays V2-only.
 TARGET ?= v2

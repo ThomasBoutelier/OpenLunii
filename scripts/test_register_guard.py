@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCANNED = [ROOT / "firmware/drivers", ROOT / "firmware/boards"]
 # Read-only identification in the bring-up (prints RDP level); reviewed by hand.
-EXEMPT = {"firmware/boards/lunii-v2/bringup_main.c"}
+EXEMPT = {"firmware/boards/lunii-v3/bringup_main.c"}
 FORBIDDEN = re.compile(r"\b(QUADSPI|RTC|IWDG|WWDG|PWR|SDMMC1|FLASH)\s*->\s*(\w+)")
 ACR_ONLY = "firmware/drivers/stm32f7/ol_clock.c"
 
