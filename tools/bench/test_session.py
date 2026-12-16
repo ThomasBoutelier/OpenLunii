@@ -55,6 +55,27 @@ class SessionTests(unittest.TestCase):
         log, = self.root.rglob("*-bringup-console.log")
         self.assertIn("=== OpenLunii bring-up V2 ===", log.read_text())
 
+    def test_v3_requires_distinct_confirmation(self):
+        for answer, accepted in [("fixture", False), ("v3:fixture", True)]:
+            with self.subTest(answer=answer):
+                calls = []
+
+                def fake_command(command, path, **kwargs):
+                    calls.append(command)
+                    return 0
+
+                with patch.object(session, "logged", side_effect=fake_command), \
+                     patch.object(session, "identify", return_value=0) as gate, \
+                     patch.object(session.uart_log, "select_port", side_effect=OSError("no port")) as port, \
+                     patch.object(session.sys.stdin, "isatty", return_value=True), \
+                     patch("builtins.input", return_value=answer):
+                    rc = session.main(["--name", "fixture", "--target", "v3", "bringup"])
+                self.assertNotEqual(rc, 0)
+                self.assertEqual(gate.call_args.args[2], "v3")
+                self.assertEqual(len(calls), 1)  # only the ELF region check ran
+                # Wrong answer: cancelled before the serial port; right answer: goes on to it.
+                self.assertEqual(port.call_count, 1 if accepted else 0)
+
     def test_partial_identity_refused(self):
         for register in ["OLREG FLASH_OPTCR 0xc000aafd", "OLREG FLASHSIZE 0x40"]:
             self.assertFalse(lunii_probe.parse_log("OLREG DBGMCU_IDCODE 0x452\n" + register).ok_for_v2_backup)

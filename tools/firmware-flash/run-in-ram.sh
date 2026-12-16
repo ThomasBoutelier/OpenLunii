@@ -24,9 +24,12 @@ CFG="$ROOT/tools/firmware-flash/openocd/lunii-swd.cfg"
 # 1. Garde-fou : RAM uniquement (0x20000000-0x20040000).
 python3 -I "$ROOT/scripts/check_elf_regions.py" --readelf "$READELF" "$ELF" 0x20000000-0x20040000
 
-# 2. Identification sans halt : STM32F730x8 + RDP 0 requis, sinon ARRÊT.
+# 2. Identification sans halt. Cible V2 (défaut) : STM32F730x8 + RDP 0.
+#    Cible V3 (OL_TARGET=v3, ADR 0013) : STM32F730x8 + RDP 1, RAM seulement.
+TARGET="${OL_TARGET:-v2}"
+case "$TARGET" in v2|v3) ;; *) echo "OL_TARGET invalide : $TARGET (v2 ou v3)" >&2; exit 2 ;; esac
 if [ "${OL_SKIP_IDENTIFY:-0}" != "1" ]; then
-  python3 -I "$ROOT/tools/bench/lunii_probe.py" identify || {
+  python3 -I "$ROOT/tools/bench/lunii_probe.py" identify --target "$TARGET" || {
     echo "ARRÊT : appareil non reconnu ou protégé ; rien n'a été chargé." >&2; exit 3; }
 fi
 

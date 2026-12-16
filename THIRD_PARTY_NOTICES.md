@@ -3,7 +3,7 @@
 OpenLunii's own code is licensed under GPL-3.0-only (see LICENSE). The
 components below keep their own licenses. All of them are compatible with
 distribution as part of a GPL-3.0 work (Apache-2.0 is GPL-3.0 compatible;
-MIT, CC0-1.0 and public domain impose no conflicting terms).
+MIT, BSD-1-Clause, CC0-1.0 and public domain impose no conflicting terms).
 
 Audit date: 2026-12-15. Exact revisions: `firmware/third_party/VERSIONS.md`,
 fetched by `scripts/fetch-third-party.sh`.
@@ -16,6 +16,7 @@ fetched by `scripts/fetch-third-party.sh`.
 | CMSIS Core (Arm) | Cortex-M7 core headers | Apache-2.0 | https://github.com/ARM-software/CMSIS_5 |
 | jsmn (Serge Zaitsev) | JSON tokenizer (`metadata.json`, Audiobookshelf API) | MIT | https://github.com/zserge/jsmn |
 | minimp3 (lieff) | MP3 decoder | CC0-1.0 | https://github.com/lieff/minimp3 |
+| FatFs R0.16 (ChaN) | FAT/exFAT file system on the SD card | BSD-1-Clause (ChaN) | http://elm-chan.org/fsw/ff/ |
 | font8x8 (Daniel Hepper, from Marcel Sondaar / IBM public domain VGA fonts) | 8×8 bitmap font | public domain | https://github.com/dhepper/font8x8 |
 
 Their license texts are kept next to the sources in `firmware/third_party/<name>/`.

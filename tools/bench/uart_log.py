@@ -19,7 +19,7 @@ except ImportError:
     serial = None
 
 RATES = (115200, 9600, 57600, 230400, 460800, 921600)
-PATTERNS = ("/dev/tty.usbserial*", "/dev/tty.SLAB*", "/dev/ttyUSB*")
+PATTERNS = ("/dev/tty.usbmodem*", "/dev/tty.usbserial*", "/dev/tty.SLAB*", "/dev/ttyUSB*")
 
 
 def timestamp():

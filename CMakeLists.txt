@@ -43,7 +43,7 @@ target_compile_options(openlunii_host_ports PRIVATE ${OL_WARNINGS})
 # --- Tests -------------------------------------------------------------------
 enable_testing()
 set(OL_FIXTURES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures)
-foreach(t sys audiobooks settings http abs core input library progress player ui mp3 gfx render)
+foreach(t sys audiobooks settings http abs core input library progress player ui mp3 gfx render hw sd_proto)
   add_executable(test_${t} tests/unit/test_${t}.c)
   target_link_libraries(test_${t} PRIVATE openlunii_host_ports)
   target_include_directories(test_${t} PRIVATE tests/unit)
@@ -61,6 +61,8 @@ add_test(NAME integration_app COMMAND test_app)
 # Tests Python des outils (si python3 est disponible).
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
+  add_test(NAME tools_register_guard
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/scripts/test_register_guard.py)
   add_test(NAME tools_memory_budget
            COMMAND ${Python3_EXECUTABLE} -m unittest discover -s scripts -p "test_*.py"
            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
@@ -77,6 +79,12 @@ endif()
 add_executable(openlunii_sim simulator/sim_main.c)
 target_link_libraries(openlunii_sim PRIVATE openlunii_host_ports)
 target_compile_options(openlunii_sim PRIVATE ${OL_WARNINGS})
+
+# Audiobookshelf integration driver (real client code over a POSIX TCP transport);
+# exercised by `make test-abs` against a Docker server, not by `make test`.
+add_executable(openlunii_abs_it simulator/abs_it_main.c simulator/ports/posix_net.c)
+target_link_libraries(openlunii_abs_it PRIVATE openlunii_host_ports)
+target_compile_options(openlunii_abs_it PRIVATE ${OL_WARNINGS})
 
 add_executable(openlunii_render simulator/render_main.c)
 target_link_libraries(openlunii_render PRIVATE openlunii_host_ports)

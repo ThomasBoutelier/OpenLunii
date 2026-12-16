@@ -85,6 +85,11 @@ typedef struct {
 } ol_abs_t;
 
 ol_status_t ol_abs_init(ol_abs_t *, ol_net_port_t, const char *base, const char *token);
+/* Map HTTP 401/403 to OL_ERR_AUTH, HTTP 404 to OL_ERR_NOT_FOUND, or return c->status.
+ * Returns OL_ERR_BUSY while the client is busy. */
+ol_status_t ol_abs_status(const ol_abs_t *);
+/* Update bearer token for subsequent requests without full re-initialisation. */
+ol_status_t ol_abs_set_token(ol_abs_t *, const char *token);
 ol_status_t ol_abs_libraries(ol_abs_t *);
 ol_status_t ol_abs_items(ol_abs_t *, const char *library, unsigned limit, unsigned page);
 ol_status_t ol_abs_detail(ol_abs_t *, const char *item);

@@ -9,6 +9,10 @@ set(OL_APP_SOURCES
   ${OL_APP_DIR}/net/ol_abs_json.c
   ${OL_APP_DIR}/net/ol_abs_queue.c
   ${OL_APP_DIR}/input/ol_input.c
+  ${OL_APP_DIR}/hw/ol_tone.c
+  ${OL_APP_DIR}/hw/ol_amp_seq.c
+  ${OL_APP_DIR}/hw/ol_ili9341_seq.c
+  ${OL_APP_DIR}/hw/ol_sd_proto.c
   ${OL_APP_DIR}/library/ol_book.c
   ${OL_APP_DIR}/library/ol_metadata.c
   ${OL_APP_DIR}/library/ol_library.c

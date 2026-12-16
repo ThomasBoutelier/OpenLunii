@@ -146,10 +146,13 @@ vitesse interne (stockage de masse). DOC-D (A:90015ed8).
 
 ## Inconnues restantes (à lever physiquement)
 
-1. Emplacement des points SWD et UART sur la carte (J10, J3 : HYP).
+1. Emplacement des points SWD et UART sur une carte V2 (J10, J3 : HYP). Aucune V2
+   n'a encore été ouverte : l'appareil d'abord pris pour une V2 était une V3
+   ([../lunii-v3/hardware.md](../lunii-v3/hardware.md)).
 2. Marquage du quartz (confirmer 25 MHz).
 3. Référence exacte de la dalle et orientation (MADCTL).
 4. Usage de PA3 (volume) en V2 ; nature de la molette latérale.
 5. Noms des broches PAM8019 reliées à PC4/PC5 (continuité).
 6. Fonction de PE10.
 7. Comportement réel de la mise à jour `fa.bin` (conditions, durée).
+

@@ -70,13 +70,18 @@ def main():
     parser.add_argument("elf")
     parser.add_argument("map", type=Path)
     parser.add_argument("budget", type=Path)
+    parser.add_argument("--report-only", action="store_true",
+                        help="print the table and overruns but always exit 0 (optional budgets)")
     args = parser.parse_args()
     headers = subprocess.check_output([args.readelf, "-lW", args.elf], text=True)
     rows = measure(headers, args.map.read_text(), json.loads(args.budget.read_text()))
     print(f"{'Budget (bytes)':18} {'Used':>8} {'Limit':>8} {'Margin':>8}")
     for name, used, limit in rows:
         print(f"{name:18} {used:8} {limit:8} {limit-used:8}")
-    return int(any(used > limit for _, used, limit in rows))
+    over = [name for name, used, limit in rows if used > limit]
+    if over:
+        print(("NOTE (optional budget): " if args.report_only else "OVER BUDGET: ") + ", ".join(over))
+    return 0 if args.report_only else int(bool(over))
 
 
 if __name__ == "__main__":

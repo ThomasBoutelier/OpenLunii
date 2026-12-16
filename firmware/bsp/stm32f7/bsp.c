@@ -66,6 +66,36 @@ void ol_gpio_input(GPIO_TypeDef *port, unsigned pin, ol_pull_t pull)
     port->MODER &= ~(3UL << (2 * pin)); /* 00 = entrée */
 }
 
+void ol_gpio_output(GPIO_TypeDef *port, unsigned pin, bool initial_level)
+{
+    ol_gpio_enable_port(port);
+    if (initial_level) {
+        port->BSRR = (1UL << pin);
+    } else {
+        port->BSRR = (1UL << (pin + 16u));
+    }
+    port->OTYPER &= ~(1UL << pin);                                                 /* push-pull */
+    port->OSPEEDR = (port->OSPEEDR & ~(3UL << (2u * pin))) | (2UL << (2u * pin)); /* fast speed */
+    port->PUPDR &= ~(3UL << (2u * pin));                                            /* no pull */
+    port->MODER = (port->MODER & ~(3UL << (2u * pin))) | (1UL << (2u * pin));       /* 01 = output */
+}
+
+void ol_gpio_write(GPIO_TypeDef *port, unsigned pin, bool level)
+{
+    if (level) {
+        port->BSRR = (1UL << pin);
+    } else {
+        port->BSRR = (1UL << (pin + 16u));
+    }
+}
+
+void ol_gpio_analog(GPIO_TypeDef *port, unsigned pin)
+{
+    ol_gpio_enable_port(port);
+    port->PUPDR &= ~(3UL << (2u * pin));                                            /* no pull */
+    port->MODER |= (3UL << (2u * pin));                                             /* 11 = analog */
+}
+
 void ol_gpio_af(GPIO_TypeDef *port, unsigned pin, unsigned af)
 {
     volatile uint32_t *afr = &port->AFR[pin / 8];

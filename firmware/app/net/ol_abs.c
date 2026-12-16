@@ -45,6 +45,24 @@ ol_status_t ol_abs_init(ol_abs_t *c, ol_net_port_t net, const char *base, const 
     snprintf(c->bearer,sizeof c->bearer,"Bearer %s",token);
     return OL_OK;
 }
+ol_status_t ol_abs_status(const ol_abs_t *c)
+{
+    if (!c) return OL_ERR_ARG;
+    if (c->busy) return OL_ERR_BUSY;
+    if (c->http_status == 401 || c->http_status == 403) return OL_ERR_AUTH;
+    if (c->http_status == 404) return OL_ERR_NOT_FOUND;
+    return c->status;
+}
+ol_status_t ol_abs_set_token(ol_abs_t *c, const char *token)
+{
+    if (!c || !token || !*token || strlen(token) + 8 > sizeof c->bearer) return OL_ERR_ARG;
+    if (c->busy) return OL_ERR_STATE;
+    for (const char *p = token; *p; ++p) {
+        if ((unsigned char)*p <= 32 || (unsigned char)*p >= 127) return OL_ERR_ARG;
+    }
+    snprintf(c->bearer, sizeof c->bearer, "Bearer %s", token);
+    return OL_OK;
+}
 static ol_status_t ol_headers(void *ctx, const ol_net_response_t *r)
 {
     ol_abs_t *c = ctx;

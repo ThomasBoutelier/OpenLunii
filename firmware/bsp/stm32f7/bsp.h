@@ -28,6 +28,9 @@ void ol_bsp_watchdog_kick(void);
 typedef enum { OL_PULL_NONE = 0, OL_PULL_UP = 1, OL_PULL_DOWN = 2 } ol_pull_t;
 void ol_gpio_enable_port(GPIO_TypeDef *port);
 void ol_gpio_input(GPIO_TypeDef *port, unsigned pin, ol_pull_t pull);
+void ol_gpio_output(GPIO_TypeDef *port, unsigned pin, bool initial_level);
+void ol_gpio_write(GPIO_TypeDef *port, unsigned pin, bool level);
+void ol_gpio_analog(GPIO_TypeDef *port, unsigned pin);
 void ol_gpio_af(GPIO_TypeDef *port, unsigned pin, unsigned af);
 
 /* ---- UART (scrutation) ---- */

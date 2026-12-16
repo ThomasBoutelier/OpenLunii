@@ -9,3 +9,4 @@ Générées par `scripts/fetch-third-party.sh`. Ne pas modifier à la main.
 | jsmn | https://github.com/zserge/jsmn | `25647e692c7906b96ffd2b05ca54c097948e879c` | MIT |
 | minimp3 | https://github.com/lieff/minimp3 | `eeac2cfdd459f29581132419f870c55cb76c1ddc` | CC0-1.0 |
 | font8x8 | https://github.com/dhepper/font8x8 | `8e279d2d864e79128e96188a6b9526cfa3fbfef9` | domaine public (voir README) |
+| fatfs | http://elm-chan.org/fsw/ff/ | ff16 (sha256 `99f7dc1f7e095356e4a9e3dbe29959090d8b948afe2bbc5441e52fdf4b85449e`) | BSD 1 clause (ChaN) |

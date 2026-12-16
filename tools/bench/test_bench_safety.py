@@ -101,6 +101,43 @@ class ProbeParseTests(unittest.TestCase):
         self.assertTrue(i.iwdg_hw)
         self.assertTrue(any("IWDG" in n for n in i.notes))
 
+    # --- Explicit V3 target (ADR 0013): RAM execution only, never backup ---
+    def test_v3_target_accepts_rdp1_for_ram_only(self):
+        i = probe.parse_log(self.log(FLASH_OPTCR=0xC000BBFD), target="v3")
+        self.assertTrue(i.ok_for_v3_ram, i.reasons)
+        self.assertFalse(i.ok_for_v2_backup)
+        self.assertTrue(probe.accepted(i))
+
+    def test_v3_target_refuses_rdp0_rdp2_and_other_mcu(self):
+        for regs in ({"FLASH_OPTCR": 0xC000AAFD}, {"FLASH_OPTCR": 0xC000CCFD},
+                     {"FLASH_OPTCR": 0xC000BBFD, "DBGMCU_IDCODE": 0x10000449},
+                     {"FLASH_OPTCR": None}):
+            with self.subTest(regs=regs):
+                i = probe.parse_log(self.log(**regs), target="v3")
+                self.assertFalse(i.ok_for_v3_ram)
+                self.assertFalse(i.ok_for_v2_backup)
+                self.assertFalse(probe.accepted(i))
+
+    def test_v3_tolerates_unreadable_flash_size_but_v2_does_not(self):
+        text = self.log(FLASH_OPTCR=0xC000BBFD, FLASHSIZE=None)
+        self.assertTrue(probe.parse_log(text, target="v3").ok_for_v3_ram)
+        self.assertFalse(probe.parse_log(self.log(FLASHSIZE=None)).ok_for_v2_backup)
+
+    def test_default_target_never_grants_v3_ram(self):
+        i = probe.parse_log(self.log(FLASH_OPTCR=0xC000BBFD))
+        self.assertEqual(i.target, "v2")
+        self.assertFalse(i.ok_for_v3_ram)
+        self.assertFalse(probe.accepted(i))
+
+    def test_cli_exit_codes_follow_target(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".log", delete=False) as f:
+            f.write(self.log(FLASH_OPTCR=0xC000BBFD))
+        self.addCleanup(os.unlink, f.name)
+        cli = [sys.executable, str(BENCH / "lunii_probe.py"), "parse", f.name]
+        self.assertEqual(subprocess.run(cli, capture_output=True).returncode, 3)
+        self.assertEqual(subprocess.run(cli + ["--target", "v3"], capture_output=True).returncode, 0)
+        self.assertNotEqual(subprocess.run(cli + ["--target", "v4"], capture_output=True).returncode, 0)
+
     def test_identify_commands_are_read_only(self):
         cmds = " ".join(probe.openocd_commands())
         self.assertNotIn("halt", cmds)
@@ -111,8 +148,9 @@ class ProbeParseTests(unittest.TestCase):
 class BackupScriptTests(unittest.TestCase):
     script = ROOT / "tools/firmware-backup/lunii_v2_backup.sh"
 
-    def run_backup(self, scenario: dict):
+    def run_backup(self, scenario: dict, extra_env: dict | None = None):
         fake = FakeEnv(scenario)
+        fake.env.update(extra_env or {})
         self.addCleanup(fake.cleanup)
         name = f"test-{os.getpid()}-{len(fake.dir.name)}"
         # Run the real backup script in a disposable tree, away from device data.
@@ -153,6 +191,14 @@ class BackupScriptTests(unittest.TestCase):
         self.assertEqual(p.returncode, 3)
         self.assertEqual(list(out.glob("*.bin*")), [])
         self.assertEqual(len(fake.calls()), 1)  # identification seulement
+        self.assert_no_forbidden(fake)
+
+    def test_v3_target_never_enables_backup(self):
+        # The backup tool has no V3 mode: an inherited OL_TARGET must not change that.
+        p, fake, out = self.run_backup({"rdp": 0xBB}, {"OL_TARGET": "v3"})
+        self.assertEqual(p.returncode, 3)
+        self.assertEqual(list(out.glob("*.bin*")), [])
+        self.assertEqual(len(fake.calls()), 1)
         self.assert_no_forbidden(fake)
 
     def test_unknown_mcu_stops(self):
@@ -201,10 +247,12 @@ class RunInRamTests(unittest.TestCase):
         if not (self.readelf.exists() and self.ram_elf.exists() and self.qspi_elf.exists()):
             self.skipTest("toolchain ou firmwares absents (make firmware)")
 
-    def run_script(self, elf, scenario=None):
+    def run_script(self, elf, scenario=None, target=None):
         fake = FakeEnv(scenario or {"server_seconds": 1})
         self.addCleanup(fake.cleanup)
         env = dict(fake.env, OL_GDB=str(fake.bin / "arm-none-eabi-gdb"))
+        if target is not None:
+            env["OL_TARGET"] = target
         p = subprocess.run(["bash", str(self.script), str(elf)], env=env, capture_output=True,
                            text=True, timeout=60)
         return p, fake
@@ -231,6 +279,34 @@ class RunInRamTests(unittest.TestCase):
         self.assertEqual(monitors, ["reset halt"])
         for c in fake.commands():
             self.assertIsNone(FORBIDDEN.search(c), c)
+
+    def test_v3_target_loads_protected_device_with_same_commands(self):
+        p, fake = self.run_script(self.ram_elf, {"rdp": 0xBB, "server_seconds": 1,
+                                                 "flashsize_unreadable": True}, target="v3")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        gdb = [c for c in fake.calls() if c["tool"] == "gdb"]
+        self.assertEqual(len(gdb), 1)
+        monitors = re.findall(r"monitor ([^\n]+?)(?= -ex|$)", " ".join(gdb[0]["args"]))
+        self.assertEqual(monitors, ["reset halt"])
+        for c in fake.commands():
+            self.assertIsNone(FORBIDDEN.search(c), c)
+
+    def test_v3_target_refuses_unprotected_or_level2_device(self):
+        for rdp in (0xAA, 0xCC):
+            with self.subTest(rdp=rdp):
+                p, fake = self.run_script(self.ram_elf, {"rdp": rdp}, target="v3")
+                self.assertEqual(p.returncode, 3)
+                self.assertFalse(any(c["tool"] == "gdb" for c in fake.calls()))
+
+    def test_invalid_target_refused_before_probe_access(self):
+        p, fake = self.run_script(self.ram_elf, target="v2; flash")
+        self.assertEqual(p.returncode, 2)
+        self.assertEqual(fake.calls(), [])
+
+    def test_v3_target_still_refuses_flash_elf(self):
+        p, fake = self.run_script(self.qspi_elf, {"rdp": 0xBB}, target="v3")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertEqual(fake.calls(), [])
 
     def test_openocd_config_disables_gdb_flash(self):
         cfg = (ROOT / "tools/firmware-flash/openocd/lunii-swd.cfg").read_text()

@@ -19,3 +19,21 @@ Le support de la V1 est en phase 5 et conditionné à une étude préalable
 Sonix, la portabilité de notre code applicatif (C11 sans dépendance
 matérielle) resterait possible, mais pas celle des pilotes ni de la
 toolchain.
+
+## Observation d'une carte (2026-12-15, EXP)
+
+Carte de pièce détachée du mainteneur, présumée « V1 » (à confirmer par le
+VID/PID USB) :
+
+- Sérigraphie « L02-01 V2.7 » (révision du PCB, pas la génération du produit)
+  et date « 20180507 ».
+- **MCU en puce nue sous résine noire (chip-on-board)** : aucun marquage
+  lisible, pas de boîtier LQFP. Compatible avec l'hypothèse Sonix (HYP).
+- Prise micro-USB ; connecteur 2×5 « CN3 » peuplé (rôle inconnu : programmation
+  ou débogage ? INC) ; flash SPI 8 broches « U3 » au verso (marquage partiel).
+- Pastilles d'écran sérigraphiées WR, CS, RD, RS, D8–D15, RST, LEDK, VCC, GND :
+  **écran parallèle 8080 sur 8 bits** (différent du SPI de la V2/V3).
+- K1 : commutateur rotatif à 10 positions (molette absolue).
+- Pastilles AIN / AOUT / GND1 près des boutons SW1, SW4, SW2.
+
+Le code applicatif portable reste utilisable ; pilotes et toolchain : non.

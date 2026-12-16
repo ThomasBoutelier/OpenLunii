@@ -6,7 +6,8 @@ Comportement piloté par la variable OL_FAKE_SCENARIO (JSON) :
   rdp (int, défaut 0xAA), dev_id (0x452), flash_kib (64), iwdg_sw (true),
   qspi_mapped (true), truncate (nom de fichier à tronquer),
   differ (nom de fichier différent à la 2e passe), fail (code de sortie),
-  corrupt_qspi (bool).
+  corrupt_qspi (bool), flashsize_unreadable (bool : registre de taille
+  illisible, comme possible sous RDP 1).
 Chaque invocation ajoute ses arguments à OL_FAKE_LOG (une ligne JSON).
 Invoqué sous le nom « arm-none-eabi-gdb » (OL_GDB), il se contente de
 journaliser ses arguments.
@@ -76,6 +77,9 @@ def main() -> int:
     for c in cmds:
         m = re.match(r'echo "(.*?)\[format 0x%08x \[read_memory 0x([0-9A-Fa-f]+) \d+ 1\]\]"$', c)
         if m:
+            if int(m.group(2), 16) == 0x1FF07A22 and sc.get("flashsize_unreadable"):
+                print("Error: Failed to read memory at 0x1ff07a22")
+                continue
             print(f"{m.group(1)}0x{regs.get(int(m.group(2), 16), 0):08x}")
             continue
         d = re.search(r'dump_image "([^"]+)" (0x[0-9A-Fa-f]+) (0x[0-9A-Fa-f]+)', c)

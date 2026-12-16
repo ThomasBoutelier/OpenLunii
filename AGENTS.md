@@ -25,8 +25,11 @@ OpenLunii is independent and **not affiliated with Lunii**.
 3. Installable and restorable firmware **without disassembly**, if
    technically possible (ADR 0008, 0012).
 
-Targets: V2 first (STM32F730, SWD open, CRC-checked firmware); V3 later
-(same MCU + ESP32-MINI-1, RDP 1, ECDSA-signed); V1 (likely Sonix MCU) last.
+Targets: V2 (STM32F730, SWD open, CRC-checked firmware) and V3 (same MCU +
+ESP32-MINI-1, RDP 1, ECDSA-signed). Milestones 1–2 may be reached on a V3 in
+RAM only, through the explicit `--target v3` mode (ADR 0013); milestone 3 is
+defined on the V2. V1 (chip-on-board MCU, likely Sonix) last.
+Devices: `v3-a` = the maintainer's V3 (end-of-life, RAM only); no V2 yet.
 
 The maintainer is a systems/DevOps engineer, new to embedded: every
 physical manipulation must be described step by step
@@ -40,7 +43,9 @@ physical manipulation must be described step by step
    OpenOCD config keeps `gdb_flash_program disable`; tests enforce a
    command blacklist (tools/bench/test_bench_safety.py) — never weaken them.
 2. RDP 1 → 0 **erases the internal flash** (bootloader + unique device
-   data). Forbidden without verified backup and written consent.
+   data). Forbidden without verified backup and written consent. On a V3
+   it is forbidden outright (ADR 0013): RAM execution only, never RDP 2,
+   never option bytes; the default tool target stays V2.
 3. Any potentially irreversible operation requires **explicit human
    validation**, case by case.
 4. Prefer non-destructive operations: reads, execution in RAM.
@@ -53,6 +58,24 @@ physical manipulation must be described step by step
    explicit go after the history audit (docs/development/publication.md).
 9. Dumps, backups, serial numbers, keys, secrets, Lunii firmware or
    decompiled code: never in Git (`backups/`, `references/` ignored).
+
+## Quality rules (mandatory)
+
+1. **Never weaken a test to work around a regression.** Existing tests are
+   functional contracts: an assertion may only change when the requirement
+   itself changes, and that change must be stated and justified in the
+   commit message (and in the ADR when it is a design requirement).
+2. Any change to a requirement (behaviour, limit, safety rule) is explicit:
+   commit message + docs/ADR, never hidden inside an implementation commit.
+3. Every new feature, including code written by an AI assistant, is
+   reviewed by a second party (human or another agent) and verified by
+   running `make test` and `make firmware` before commit.
+4. Critical mechanisms (progress persistence, CRC/image checks, backup
+   integrity, bench safety guards) get targeted mutation tests where
+   relevant: deliberately break the mechanism and check a test fails
+   (`scripts/mutation_check.py`).
+5. Hardware drivers are "compiled only" until validated on a real device;
+   record the validation (date, device, log) in the ROADMAP.
 
 ## Architecture (details: docs/architecture/overview.md, ADR 0010)
 
@@ -118,4 +141,4 @@ scripts/fetch-third-party.sh   # update pinned dependencies
 
 ## Decisions
 
-docs/decisions/README.md (ADR 0001–0012).
+docs/decisions/README.md (ADR 0001–0013).

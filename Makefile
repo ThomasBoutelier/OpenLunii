@@ -61,7 +61,21 @@ sim-gui: host
 demo-sd:
 	python3 scripts/demo_sd.py "$(BUILD)/demo-sd"
 
-.PHONY: bench-identify bench-console bench-report
+.PHONY: bench-identify bench-console bench-report bench-run
+# Load one RAM-only firmware through the bench session (identification + confirmation):
+#   make bench-run NAME=v2-a FW=bringup | diag-input | diag-lcd | diag-audio | diag-sd | diag-mp3
+#   make bench-run NAME=v3-a TARGET=v3 FW=bringup   (read-protected V3, ADR 0013)
+FW ?= bringup
+bench-run: firmware
+	python3 tools/bench/session.py --name "$(BENCH_NAME)" --target $(TARGET) bringup --elf $(FW_DIR)/lunii-v2-$(FW)-ram.elf
 BENCH_NAME = $(if $(NAME),$(NAME),v2-bench)
+# TARGET=v3: read-protected V3, RAM execution only (ADR 0013). Backup stays V2-only.
+TARGET ?= v2
 bench-identify bench-console bench-report:
-	python3 tools/bench/session.py --name "$(BENCH_NAME)" $(patsubst bench-%,%,$@)
+	python3 tools/bench/session.py --name "$(BENCH_NAME)" --target $(TARGET) $(patsubst bench-%,%,$@)
+
+# Audiobookshelf integration tests against a real server in Docker (opt-in).
+#   OL_DOCKER_CONTEXT=desktop-linux make test-abs
+.PHONY: test-abs
+test-abs: host
+	python3 tests/abs/run_abs_it.py --bin $(HOST_DIR)/openlunii_abs_it

@@ -114,3 +114,43 @@ Recursion, indirect port calls, dynamic frames without a bound and missing
 callee records produce unbounded paths. IRQ nesting, exception frames,
 assembly and prebuilt library stack consumption still need separate
 validation. Neither reserve is a measured runtime high-water mark.
+
+## Iteration 3: map analysis and DTCM relief (2026-12-15)
+
+Measured on `lunii-v2-app-sizecheck.elf` (full portable app, measurement only).
+
+| Region | Before | After | Limit |
+|---|---:|---:|---:|
+| DTCM (data + bss + 32 KiB main stack + 4 KiB IRQ stack) | 56 512 B (92 %) | 39 104 B (64 %) | 45 056 B |
+| SRAM1 | 106 496 B | 123 904 B | 163 840 B |
+| QSPI (code + rodata + data image) | 47 696 B | 47 696 B | 229 376 B (139 264 B dual-boot, optional) |
+
+Largest RAM objects: `ol_app` (52 KiB, SRAM1: system core, player, library, progress),
+`s_tokens` (17 KiB, JSON tokens of `metadata.json`), `ol_abs` (15 KiB), band buffer
+`ol_pixels` (12.5 KiB), MP3 decoder (10.7 KiB), audio DMA double buffer (4.5 KiB).
+
+Changes:
+- `s_tokens` moved from DTCM `.bss` to SRAM1 (`.ol_bulk_scratch`): it is parser scratch,
+  not latency critical, and jsmn initialises every token it uses, so the region needs no
+  zero fill. GNU ld detail: `EXCLUDE_FILE` must precede the file pattern
+  (`EXCLUDE_FILE(x) *(.bss .bss.* COMMON)`); written inside the parentheses it only applies to
+  the first section name, which silently kept `.bss.s_tokens` in DTCM.
+- DTCM limit tightened from 60 KiB to 44 KiB to lock the gain (requirement tightened, not relaxed).
+- Optional ADR 0012 budget `firmware/budget/lunii-v2-dualboot.json`: QSPI image ≤ 136 KiB
+  (0x9005E000–0x9007FFFF). Reported at every build; `-DOL_ENFORCE_DUALBOOT_BUDGET=ON` makes
+  it fail the build. Current margin: 91 568 B.
+
+DMA and caches: DMA buffers stay in SRAM1 (`.ol_dma_buf`, 32-byte aligned). The D-cache is
+disabled in all bring-up and diagnostic firmwares, so no cache maintenance is required yet.
+When it is enabled, either mark `.ol_dma_buf` non-cacheable with the MPU (preferred) or clean
+(TX) / invalidate (RX) the 32-byte aligned buffers around each transfer. DTCM is reachable by
+DMA through the AHBS port on STM32F7 and is never cached, but it is reserved for stacks and
+hot data.
+
+Shared scratch between apps: application state already lives in one arena sized to the
+largest app (ADR 0010); no per-app duplication was found. Remaining candidates: the 17 KiB JSON
+token array and the 15 KiB ABS client buffers are never used at the same time (library scan vs
+network sync) and could share one scratch region once the network service runs on V3.
+
+Not measured yet (needs hardware): real stack high-water mark (static worst frame:
+16.6 KiB in `mp3dec_decode_frame`, main stack 32 KiB), FatFs object sizes in the full image.

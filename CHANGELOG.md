@@ -4,6 +4,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+- ADR 0013: the V3 may be used for milestones 1–2 in RAM only (RDP 1 kept); explicit `--target v3` / `TARGET=v3` bench mode, distinct `v3:<name>` confirmation, backup still V2-only; V3 variant of the first bench session.
+- Added Audiobookshelf integration test suite against a real Docker container (Audiobookshelf 2.39.0) with POSIX blocking TCP transport (posix_net), authentication error mapping (OL_ERR_AUTH on 401/403), HTTP Range download resumption, progress sync round-trips, and offline sync queue replay under container pause/unpause.
+
+- Added STM32F7 SDMMC2 driver (ol_sdmmc) and FatFs read-only integration with pure protocol helpers (ol_sd_proto) and host unit tests (test_sd_proto), plus independent RAM diagnostics for SD card verification (diag-sd) and MP3 playback (diag-mp3) with low-volume safety clamping (<= 1/16 full scale) and pop-free PAM8019 amplifier sequencing.
+
+- Added STM32F7 hardware drivers (ol_clock, ol_amp, ol_audio_dac, ol_lcd_ili9341) and independent RAM-only diagnostic firmwares (diag-input, diag-audio, diag-lcd) with French/English PASS/FAIL verdicts, bounded ready-flag timeouts, pop-free amplifier sequencing, and automated host source guards for register access safety.
+
+- Added portable driver helpers (ol_tone, ol_amp_seq, ol_ili9341_seq) in firmware/app/hw/ with host unit tests for sine tone generation, amplifier pop-free sequencing, and ILI9341 display initialization and windowing.
+
 - Added a portable app manager with one shared arena for audiobooks and settings, continuous playback across app switches, immediate saves on explicit events and periodic saves limited to one per 30 seconds (ADR 0005).
 
 - Added timestamped UART bench sessions, guarded RAM bring-up, French diagnostics and GPIO transition reports.

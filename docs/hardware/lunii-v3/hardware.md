@@ -74,3 +74,59 @@ Ces données sont **uniques par appareil** et irrécupérables si effacées.
 | Révision | PD0/PD1, et ADC3_IN12 (PC2) sur certaines variantes | V2 : PD0..PD3 |
 | QSPI | le bootloader déclare FSIZE = 0x15 (4 Mo) alors que la puce fait 2 Mo ; lecture mappée en 1-1-4 (0x6B) | V2 : FSIZE 0x12, 1-4-4 (0xEB) |
 | Démarrage | vérification `FW_checkHash` + signature, secours à l'offset 0x100000 | V2 : CRC-32 |
+
+## Appareil v3-a du mainteneur (2026-12-15, EXP)
+
+Appareil « v3-a » (même unité que les observations USB ci-dessous ; d'abord nommé « v2-a » par erreur). Photos
+conservées hors dépôt (elles portent des codes d'identification).
+
+- Sérigraphie : « V3.0 H0-EALUN-KMD02 », « 4MV02 », « B04 » ; prise USB-C.
+- **Module ESP32-MINI-1 présent.** D'après [../README.md](../README.md), c'est la
+  marque de la V3 : le modèle exact de cet appareil (V2 ou V3) est **INC**
+  tant que la console du bootloader (« Bootloader vX ») ou la lecture des
+  option bytes (RDP) n'ont pas tranché. Si c'est une V3 : RDP 1, la flash
+  interne n'est pas lisible par SWD ; ne jamais passer en RDP 0.
+- MCU STM32F730Z8T6 (LQFP144), marquage lu sur la photo.
+- Flash QSPI marquée **25SF161B** (16 Mbit = 2 Mio), lue par le mainteneur :
+  c'est la flash de la V3 selon Lunii_v3.RE (la V2 documentée a une 25SF041).
+  Avec l'ESP32 et la sérigraphie identique à la carte V3 de R2
+  (la carte de R2 ci-dessus), **cet appareil est très
+  probablement une V3** (trois indices concordants, EXP). Confirmation
+  définitive : bannière du bootloader ou lecture RDP par SWD.
+- Points étiquetés au verso : en-tête « SWDIO / GND / SWCLK / 3V3 » ; paires
+  « 3V3 / GND » et « VBAT / GND » ; J10 (7 trous traversants) étiqueté
+  « 3V3 / JTCK / GND / JTMS / JTRST / JTDO / JTDI » (carré = 3V3).
+- Continuité mesurée (batterie débranchée) : SWDIO ↔ J10 JTMS ↔ broche 105
+  (PA13) ; SWCLK ↔ J10 JTCK ↔ broche 109 (PA14). **EXP** : ce sont bien les
+  lignes SWD du STM32.
+- Console UART4 (PA0 = broche 34, PA1 = 35) : **pas encore localisée**. Les
+  bips relevés sur les groupes de trous candidats l'ont été avec les broches
+  31 à 33 qui, d'après la séquence ST (PC3, VDD, VSSA, VREF+, VDDA, PA0),
+  sont des alimentations analogiques (VSSA, VREF+, VDDA) : ces trous sont
+  probablement des masses / 3V3 (HYP). Le groupe de 3 trous près de « B04 »
+  et SW3 correspond à la console de l'ESP32 (UART8) d'après Lunii_v3.RE.
+
+### Observations USB (EXP, 2026-12-15, appareil v3-a du mainteneur, lecture seule)
+
+Lunii (v3-a, d'abord prise pour une V2) branchée en USB sur macOS, firmware d'origine, **volume monté en
+lecture seule** (`diskutil mount readOnly`), aucune écriture. Les données
+propres à l'appareil (numéro de série USB, contenu de `.md`) ne sont pas
+reproduites ici.
+
+| Élément | Observation | Statut |
+|---|---|---|
+| Identifiants USB | VID `0x0483` (STMicroelectronics), PID `0xA341`, bcdDevice `0x0200`, produit « Lunii » | EXP (concorde avec STUdio : `LibUsbDetectionHelper`) |
+| Classe USB | stockage de masse : classe 8, sous-classe 6 (SCSI transparent), protocole 0x50 (Bulk-Only) ; inquiry « STM » / « Product » | EXP |
+| Carte SD | 8 Go (15 730 688 secteurs de 512 o), table MBR, une partition **FAT32** nommée `LUNII`, clusters de **32 Kio** | EXP |
+| Montage automatique | macOS n'a **pas** monté le volume de lui-même lors de ce branchement | EXP (une fois) |
+| Fichiers macOS | `.Spotlight-V100`, `.fseventsd`, `._*` déjà présents (branchements antérieurs) : le firmware d'origine les tolère | EXP |
+| Arborescence | racine : `.md` (identité de l'appareil, 112 o), `.pi` (index des packs), `.cfg` (42 o), `.content/<8 hex>/` (un dossier par pack : `bt li ni nm ri rf/ sf/`), `version`, `etc/`, `uplugged` | EXP |
+| Fichier `version` | texte « 2023-06-14 14:51 UTC » | EXP (signification exacte : INC) |
+
+Conséquences pour OpenLunii :
+- FatFs doit gérer FAT32 avec clusters de 32 Kio et noms 8.3 (les dossiers de packs sont en
+  majuscules hexadécimales) ; l'exFAT reste utile pour les cartes SDXC de remplacement.
+- Une carte SDHC de 8 Go implique l'adressage par bloc (CCS = 1) dans le pilote SDMMC.
+- Le firmware d'origine expose la SD en USB : c'est la voie d'installation de `fa.bin` sans
+  démontage (ADR 0012) et de dépôt d'un MP3 de test pour `diag-mp3` (écriture = action
+  explicite du mainteneur).
