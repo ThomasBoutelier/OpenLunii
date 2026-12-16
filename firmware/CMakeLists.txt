@@ -59,7 +59,10 @@ target_compile_options(ol_board_lunii_v3 PRIVATE ${OL_WARNINGS})
 set(OL_RAM_RANGE "0x20000000-0x20040000")
 function(ol_ram_image target)
   set_target_properties(${target} PROPERTIES SUFFIX ".elf")
-  target_link_libraries(${target} PRIVATE ol_board_lunii_v3 ol_bsp_stm32f7)
+  target_link_libraries(${target} PRIVATE ol_bsp_stm32f7)
+  if(NOT ARGV1 STREQUAL "BSP_ONLY")
+    target_link_libraries(${target} PRIVATE ol_board_lunii_v3)
+  endif()
   target_compile_options(${target} PRIVATE ${OL_WARNINGS})
   target_link_options(${target} PRIVATE
     -T${CMAKE_CURRENT_SOURCE_DIR}/linker/stm32f730_ram.ld -Wl,-Map=${target}.map)
@@ -73,9 +76,22 @@ function(ol_ram_image target)
 endfunction()
 
 # --- Minimal validation program (BSP only, no profile, no app code) -----------
-# Proves that our code runs: UART4 ticks only (backlight deliberately untouched).
-add_executable(lunii-v3-hello-ram ${OL_BOARD_DIR}/hello_main.c)
-ol_ram_image(lunii-v3-hello-ram)
+# UART4 or debugger-visible counter. Neither build drives the backlight.
+function(ol_hello_image target mode)
+  add_executable(${target} ${OL_BOARD_DIR}/hello_main.c)
+  if(mode STREQUAL "watch")
+    target_compile_definitions(${target} PRIVATE OL_HELLO_WATCH)
+  endif()
+  ol_ram_image(${target} BSP_ONLY)
+  set(checker ${OL_ROOT}/scripts/check_hello.py)
+  set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${checker})
+  add_custom_command(TARGET ${target} POST_BUILD
+    COMMAND ${Python3_EXECUTABLE} -I ${checker} ${CMAKE_READELF}
+            $<TARGET_FILE:${target}> ${target}.bin ${mode}
+    VERBATIM)
+endfunction()
+ol_hello_image(lunii-v3-hello-ram uart)
+ol_hello_image(lunii-v3-hello-watch-ram watch)
 
 # --- Bring-up (identification + passive GPIO explorer) -------------------------
 add_executable(lunii-v3-bringup-ram ${OL_BOARD_DIR}/bringup_main.c app/input/ol_input.c)
