@@ -78,7 +78,7 @@ Mode continuité, entre chaque pastille de J10/J3 et les broches du MCU
 
 Astuce : poser la pointe sur le **pied** de la broche, pas sur le boîtier.
 Reporter les résultats dans
-[docs/hardware/lunii-v2/hardware.md](../hardware/lunii-v2/hardware.md)
+[docs/hardware/legacy/lunii-v2/hardware.md](../hardware/legacy/lunii-v2/hardware.md)
 (statut EXP, date, appareil).
 
 Puis, **batterie rebranchée et appareil allumé** : mesurer la tension entre

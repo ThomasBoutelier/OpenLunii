@@ -1,5 +1,7 @@
 # 0012 — True dual boot and install/restore without disassembly (V2)
 
+> **Superseded by [ADR 0014](0014-v3-only-active-target.md)** (2026-12-16): the V2 is a legacy target; the work stays under the `v2-final` tag.
+
 Status: proposed (2026-12-15) — study only. Supersedes nothing: ADR 0008
 (switching by `fa.bin` reinstallation) remains the **transition**
 mechanism. No implementation, no write to any device before the

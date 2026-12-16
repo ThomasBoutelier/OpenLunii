@@ -1,5 +1,7 @@
 # 0008 — Cohabitation du firmware officiel et d'OpenLunii (V2)
 
+> **Remplacé par [ADR 0014](0014-v3-only-active-target.md)** (2026-12-16) : la V2 est une cible historique ; travaux conservés sous le tag `v2-final`.
+
 Statut : accepté pour étude (2026-12-15). Aucune implémentation et aucune
 écriture sur un appareil tant que les prérequis expérimentaux ne sont pas
 levés.
