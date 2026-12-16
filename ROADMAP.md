@@ -3,9 +3,20 @@
 Légende : ✅ fait et vérifié · 🧪 fait, vérifié uniquement sur ordinateur ·
 🚧 en cours · ⏳ à faire · ⛔ bloqué (cause indiquée)
 
-Dernière mise à jour : 2026-12-16 (migration vers la V3, [ADR 0014](docs/decisions/0014-v3-only-active-target.md)).
+Dernière mise à jour : 2026-12-16 (étude de faisabilité de l'installation ; migration vers la V3, [ADR 0014](docs/decisions/0014-v3-only-active-target.md)).
 
 Cible active : **Lunii V3 uniquement**. La V2 est une cible historique (tag `v2-final`, [docs/hardware/legacy/](docs/hardware/legacy/README.md)) ; la V1 sort des objectifs. État par révision : [matrice de compatibilité](docs/hardware/lunii-v3/compatibility.md).
+
+## Priorité immédiate — étude de faisabilité de l'installation (2026-12-16)
+
+Suspendus pendant l'étude : pilotes complets, nouvelles applications,
+optimisations mémoire, SDK, fonctionnalités Audiobookshelf.
+
+- ✅ Cartographie des interfaces et matrice de faisabilité ([feasibility-study.md](docs/installation/feasibility-study.md)) — **conclusion : aucune méthode non invasive documentée n'installe un firmware tiers sur une V3 sans la coopération du constructeur** (signature ECDSA vérifiée par le bootloader pour toute mise à jour ; DOC, analyses communautaires)
+- 🧪 Outil d'observation en lecture seule USB + stockage (`tools/diagnostics/lunii_observe.py`), testé sur ordinateur, jamais lancé sur une Lunii
+- 🧪 Programme minimal de validation `lunii-v3-hello-ram` (UART4 + rétroéclairage), compilé et vérifié hors ligne
+- ⏳ Expériences E1–E7 sur nos propres V3 (identité USB, version, synchronisation et mise à jour officielles observées)
+- ⏳ Questions au constructeur (§7 de l'étude) : à envoyer par le mainteneur
 
 ## Jalons matériels (ordre strict, AGENTS.md)
 
