@@ -1,32 +1,32 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /*
- * OpenLunii — minimal validation program ("hello").
+ * OpenLunii — minimal validation program ("hello"), UART console only.
  *
  * Purpose: prove later that OUR code runs on a target, with the smallest
  * possible dependency set (BSP only: no app manager, no MP3, no FatFs, no
- * network, no hardware profile). It is RAM-only like every V3 image and is
- * never installed on a locked Lunii (docs/installation/feasibility-study.md).
+ * network, no hardware profile). It is a RAM image like every V3 image and
+ * is meant only for a development platform prepared by a documented method
+ * (opened `v3-a` with an SWD probe, docs/development/first-hardware-steps.md,
+ * or an authorised STM32F72x board). It is never installed on a locked Lunii
+ * (docs/installation/feasibility-study.md).
  *
- * Observable behaviour (any of them is enough to conclude "our code runs"):
- *   1. UART4 (PA0 TX, 115200 8N1): banner, then "tick N" every second;
- *   2. screen backlight on PE9 (TIM1_CH1 pin, used here as a plain GPIO
- *      output, DOC-D) blinks 0.5 s on / 0.5 s off, visible even without a
- *      UART adapter. During the "on" half it is driven at a 10 % duty cycle
- *      (1 ms high every 10 ms): the safe backlight drive is not validated
- *      (the device data even store a per-device maximum level), so the
- *      average drive stays far below a full-on output (HYP: harmless).
+ * Observable behaviour: UART4 (PA0 TX, 115200 8N1) prints a banner, then
+ * "tick N" every second.
  *
- * It drives no other pin, reads no protected register (no UID, no flash
- * size, no option bytes) and never touches flash, QSPI or the watchdog.
- * Clock: HSI 16 MHz (no PLL, no flash wait-state change).
+ * Pins driven: PA0 (UART4_TX, AF8) only; PA1 is configured as UART4_RX
+ * (input). The screen backlight (PE9) is deliberately NOT driven: its circuit
+ * and safe drive (PWM frequency, maximum level, stored per device) are not
+ * documented, and a low duty cycle alone does not bound the peak current.
+ *
+ * It reads no protected register (no UID, no flash size, no option bytes)
+ * and never touches flash, QSPI or the watchdog. Clock: HSI 16 MHz (no PLL,
+ * no flash wait-state change).
  */
 #include <stdio.h>
 
 #include "bsp.h"
 
 #define CONSOLE UART4
-#define BACKLIGHT_PORT GPIOE
-#define BACKLIGHT_PIN 9u
 
 static void console_init(void)
 {
@@ -43,26 +43,18 @@ int main(void)
     ol_bsp_clock_use_hsi();
     ol_bsp_systick_init();
     console_init();
-    ol_gpio_enable_port(BACKLIGHT_PORT);
-    ol_gpio_output(BACKLIGHT_PORT, BACKLIGHT_PIN, false);
 
-    ol_uart_puts(CONSOLE, "\r\n=== OpenLunii hello (RAM) ===\r\n"
+    ol_uart_puts(CONSOLE, "\r\n=== OpenLunii hello (RAM, UART only) ===\r\n"
                           "If you read this, OpenLunii code is running.\r\n");
     uint32_t tick = 0;
     uint32_t last = ol_bsp_millis();
-    bool on = true;
     for (;;) {
         uint32_t now = ol_bsp_millis();
-        /* 10 % duty cycle at 100 Hz during the visible half-period. */
-        ol_gpio_write(BACKLIGHT_PORT, BACKLIGHT_PIN, on && (now % 10u) == 0u);
-        if ((uint32_t)(now - last) >= 500u) {
+        if ((uint32_t)(now - last) >= 1000u) {
             last = now;
-            on = !on;
-            if (on) {
-                char line[32];
-                snprintf(line, sizeof line, "tick %lu\r\n", (unsigned long)++tick);
-                ol_uart_puts(CONSOLE, line);
-            }
+            char line[32];
+            snprintf(line, sizeof line, "tick %lu\r\n", (unsigned long)++tick);
+            ol_uart_puts(CONSOLE, line);
         }
     }
 }
